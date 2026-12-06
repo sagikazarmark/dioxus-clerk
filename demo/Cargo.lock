@@ -741,9 +741,9 @@ dependencies = [
 
 [[package]]
 name = "cookie"
-version = "0.18.2"
+version = "0.18.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1a373e3602691c3cdea496d2f0ee5935151e6168fe87739483c463db1b2f2f87"
+checksum = "d55f2d6c30eeec7d5c6f98bd4395d4abb1895629eab97ee6522d340623615f8a"
 dependencies = [
  "percent-encoding",
  "time",
@@ -1106,7 +1106,7 @@ dependencies = [
 
 [[package]]
 name = "dioxus-clerk"
-version = "0.6.0"
+version = "0.8.0"
 dependencies = [
  "axum",
  "axum-extra 0.12.6",
@@ -2652,9 +2652,9 @@ dependencies = [
 
 [[package]]
 name = "jwk-simple"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d7e34af3d7c02a0ab7de5fbfe6df96540f511d62537c361d683974a55596b131"
+checksum = "b7a071eca79dc7e3db2a8c9267d1fb227c4182df24013bc19272b2f944ed10a7"
 dependencies = [
  "async-trait",
  "base64ct",
@@ -2665,7 +2665,6 @@ dependencies = [
  "http-body",
  "http-body-util",
  "jwt-simple",
- "pkcs1",
  "reqwest 0.13.4",
  "send_wrapper",
  "serde",
