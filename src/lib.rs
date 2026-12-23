@@ -42,6 +42,11 @@
 //! any descendant of [`ClerkProvider`]; [`use_clerk`] returns a lifecycle-aware
 //! action facade for imperative flows.
 //!
+//! # Guides
+//!
+//! See [`guides`] for configuration, session verification, hydration, recipes,
+//! React migration and testing.
+//!
 //! # Feature flags
 //!
 //! | Feature | Default | Enables |
@@ -161,22 +166,24 @@ mod script_urls;
 mod ssr_document;
 mod startup;
 
-/// Long-form guides, rendered from the Markdown sources in the repository's
-/// `docs/` directory.
-///
-/// These are `#[cfg(doc)]`-only: they exist to put the guides on docs.rs and in
-/// local `cargo doc` output, versioned with the release they describe, so they
-/// are reachable without leaving the API documentation.
 #[cfg(doc)]
+#[doc = include_str!("../docs/README.md")]
 pub mod guides {
+    #[doc = include_str!("../docs/auth-lifecycle.md")]
+    pub mod auth_lifecycle {}
+
+    #[doc = include_str!("../docs/configuration.md")]
+    pub mod configuration {}
+
     #[doc = include_str!("../docs/fullstack.md")]
     pub mod fullstack {}
 
     #[doc = include_str!("../docs/react-migration.md")]
     pub mod react_migration {}
 
-    /// Setting up an application's test suite against Clerk — offline token
-    /// minting, SSR tests, and Playwright configuration.
+    #[doc = include_str!("../docs/recipes.md")]
+    pub mod recipes {}
+
     #[doc = include_str!("../docs/testing.md")]
     pub mod testing {}
 }
