@@ -7,8 +7,9 @@ the props later does not reconfigure clerk-js.
 
 ## Supply the publishable key
 
-Create an application in the [Clerk dashboard](https://dashboard.clerk.com/)
-and copy its publishable key (`pk_test_…` in development or `pk_live_…` in
+Create an application in the Clerk dashboard and copy its
+[publishable key](https://clerk.com/docs/guides/development/clerk-environment-variables#clerk-publishable-and-secret-keys)
+(`pk_test_…` in development or `pk_live_…` in
 production). A browser-only app must pass `publishable_key`. For fullstack,
 pass it during server rendering; the browser can omit the prop only when the
 SSR seed already contains the key.

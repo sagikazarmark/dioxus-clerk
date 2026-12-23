@@ -6,113 +6,56 @@
 [![docs.rs](https://img.shields.io/docsrs/dioxus-clerk?style=flat-square)](https://docs.rs/dioxus-clerk)
 [![Rust version](https://img.shields.io/crates/msrv/dioxus-clerk?style=flat-square)](https://crates.io/crates/dioxus-clerk)
 
-**Clerk integration for [Dioxus](https://dioxuslabs.com): components, hooks, and SSR initial state for web and fullstack apps.**
+**Add [Clerk](https://clerk.com) sign-in and session verification to [Dioxus](https://dioxuslabs.com) web and fullstack apps.**
+
+Mount Clerk’s prebuilt UI in the browser or build your own controls with
+reactive Rust hooks. In a fullstack app, render the signed-in page from a
+verified session before clerk-js finishes loading.
+
+[Live demo](https://clerk-demo.dioxus.cc/) · [Examples](demo/src/examples/) · [Documentation](docs/README.md) · [API reference](https://docs.rs/dioxus-clerk)
 
 ## Features
 
-- **Web (WASM):** drop-in `<SignIn />`, `<UserButton />`, `<UserProfile />`, organization, and waitlist widgets via Clerk's prebuilt JS UI; unstyled `<SignInButton />` / `<SignUpButton />` / `<SignOutButton />`; reactive `use_auth` / `use_user` / `use_session` hooks; cross-target `<SignedIn>` / `<SignedOut>` / `<Protect>` / `<RedirectToSignIn />` control-flow.
-- **Fullstack (Axum):** `ClerkAuthLayer` non-rejecting tower middleware + `current_auth()` context reader for `#[server]` functions, with SSR initial auth state so the client hydrates without a flash of unauthenticated content.
-- **Step-up & session tasks:** `use_reverification()` guards sensitive actions behind Clerk reverification; `TaskSetupMFA` mounts clerk-js's MFA-setup task.
+- 🔑 **Sign-in and accounts** — Embed sign-in, sign-up, profile, organization and waitlist widgets.
+- 🧭 **Auth-aware UI** — Show content or redirect visitors as the user, session or organization changes.
+- 🛡️ **Session verification** — Read verified identities in Dioxus server functions and Axum handlers.
+- ⚡ **Server-side rendering** — Hydrate from an auth snapshot without flashing signed-out content.
+- 🔐 **Sensitive actions** — Prompt for reverification and guide users through MFA setup.
+- 🧪 **Offline testing** — Exercise your application with locally issued sessions and no Clerk credentials.
 
-## Getting started
+## Quick start
 
-Most apps depend on `dioxus-clerk` directly:
-
-```toml
-[dependencies]
-dioxus-clerk = "0.9"
-```
-
-For fullstack apps, follow the [native server or Worker setup](docs/fullstack.md).
-
-### Feature flags
-
-| Feature | Default | Enables |
-| --- | --- | --- |
-| *(none)* | ✅ | Client components, hooks, guards, Clerk widgets, and SSR initial-state consumption. |
-| `server` | | Axum middleware, extractors, `#[server]` context readers (`current_auth`), and SSR initial-state helpers. Enable on the native server build only. |
-| `worker` | | `server` on Cloudflare Workers: fetches the JWKS through the Workers `fetch` API (via `tower-worker-fetch`) and relies on the single-threaded runtime for `Send` middleware futures. |
-| `testing` | | `TestClerk` / `TestIssuer` / `TestSession` for minting Clerk-shaped session tokens in your own tests. Enable under `[dev-dependencies]` only — see [Testing](#testing). |
-
-### 60-second setup
-
-For the smallest SPA integration, mount `ClerkProvider` at the app root or a
-route-layout root, render a signed-out sign-in button, and render signed-in
-user controls:
-
-```rust
-use dioxus::prelude::*;
-use dioxus_clerk::*;
-
-fn App() -> Element {
-    rsx! {
-        ClerkProvider { publishable_key: env!("CLERK_PUBLISHABLE_KEY"),
-            SignedOut { SignInButton { class: "btn" } }
-            SignedIn { UserButton {} }
-        }
-    }
-}
-```
-
-`ClerkProvider` is intended to wrap a whole app or route layout, not arbitrary
-inline markup. In fullstack/SSR renders it may emit Clerk initial-state markup,
-so avoid mounting it inside semantic containers such as `table`, `ul`, `ol`,
-or `p`.
-
-The rest of this section covers prerequisites, key sourcing, the bundled demo,
-and fullstack setup.
-
-### Get a Clerk publishable key
-
-1. Sign up at [clerk.com](https://clerk.com) and create an application.
-2. From the application dashboard, copy the **Publishable key** (`pk_test_...` for development, `pk_live_...` for production).
-3. For fullstack apps, also copy the **Secret key** (`sk_test_...` / `sk_live_...`).
-
-### Where the keys live
-
-The library doesn't dictate how you source the publishable key. `ClerkProvider` accepts an optional `publishable_key` prop, web-only apps normally pass it directly, and fullstack apps normally pass it during the server render so the server-rendered SSR initial state can carry the key to the wasm client. A wasm/client render can omit the prop only when an SSR initial-state script already includes the key. Source it however suits your app:
-
-| Strategy | Works on | Notes |
-| --- | --- | --- |
-| `env!("CLERK_PUBLISHABLE_KEY")` | wasm + native | Build fails at compile time if missing. **What the bundled demo does**: opinionated about catching misconfigured env loud and fast. In fullstack builds this bakes the same value into both halves, so keep the build env consistent. |
-| `option_env!("CLERK_PUBLISHABLE_KEY")` | wasm + native | Same as `env!` but returns `Option<&str>` instead of erroring; lets you fall back to a runtime lookup. |
-| `std::env::var("CLERK_PUBLISHABLE_KEY")` | server / native only | Read at runtime. Use on the server render or axum entrypoint, not in wasm code. |
-| Hardcoded `&str` constant | anywhere | Fine for hello-world / dev. |
-| Fetched from a `/config` endpoint before provider mount, or hydrated via SSR initial state | wasm at first provider render | Pattern for multi-tenant apps where the key varies per deploy. Render `ClerkProvider` only after the key is available; later `publishable_key` prop changes are intentionally ignored. For fullstack SSR hydration, the server-rendered provider must receive the key so it can emit it into the SSR initial state; the bundled demo uses the simpler `env!` path. |
-
-For server-side `ClerkAuthLayer` setup, the **secret key** has to be runtime env (or some other secret store); it must never reach the wasm bundle. Use `dioxus_clerk::server::ClerkAuthLayer::from_env()` for the conventional `CLERK_SECRET_KEY`, pass an explicit secret to `ClerkAuthLayer::new(secret)`, or use `ClerkAuthLayerConfig` plus `ClerkAuthLayer::from_config(...)` when you need a non-default Backend API base URL or optional claim validation such as authorized parties/audience. The publishable key stays separate: pass it to `ClerkProvider` on first server render, pass it directly in web-only apps, or arrange for SSR initial state / client config to provide it before clerk-js starts.
-
-### Run the demo
-
-From the repository root, copy the example environment and fill in your Clerk
-test keys. [devenv](https://devenv.sh/) builds and watches the stylesheet and
-starts the fullstack app:
+For a browser-only app, install Rust 1.93 or later and the Dioxus 0.7 CLI
+(`dx`). Create an application in the Clerk dashboard and copy its
+[publishable key](https://clerk.com/docs/guides/development/clerk-environment-variables#clerk-publishable-and-secret-keys)
+(`pk_test_…`). Never put a secret key (`sk_…`) in a browser build.
 
 ```bash
-cp .env.dist .env  # set CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY
-devenv up demo:serve
+rustup target add wasm32-unknown-unknown
+cargo new clerk-web
+cd clerk-web
+cargo add dioxus@0.7.10 --features web
+cargo add dioxus-clerk@0.9
 ```
 
-Because `env!` resolves at build time, the same value must be present when the wasm and server halves of a fullstack app are compiled. The fullstack command passes the exported value to both builds. If clerk-js init fails at runtime (bad key, dashboard origin not whitelisted, network), `use_clerk_error()` exposes the failure so apps can render an error UI instead of staying stuck on `Loading`.
-
-See [`demo/README.md`](demo/README.md) for the Cloudflare Worker build and instructions for running without devenv.
-
-## Quickstart (web-only SPA)
+Replace `src/main.rs` with:
 
 ```rust
 use dioxus::prelude::*;
-use dioxus_clerk::*;
+use dioxus_clerk::prelude::*;
 
-fn main() { launch(App); }
+fn main() {
+    dioxus::launch(App);
+}
 
+#[component]
 fn App() -> Element {
-    let pk = option_env!("CLERK_PUBLISHABLE_KEY")
-        .map(String::from)
-        .unwrap_or_else(|| "pk_test_REPLACE_ME".into());
     rsx! {
-        ClerkProvider { publishable_key: pk,
+        ClerkProvider {
+            publishable_key: env!("CLERK_PUBLISHABLE_KEY"),
+            ClerkLoading { p { "Checking session…" } }
             ClerkFailed { p { "Auth failed to initialize." } }
-            SignedOut { SignInButton {} }
+            SignedOut { SignInButton { mode: AuthButtonMode::Modal } }
             SignedIn {
                 UserButton {}
                 SignOutButton {}
@@ -122,336 +65,117 @@ fn App() -> Element {
 }
 ```
 
-See `demo/` for a working app; its `/minimal` route contains the same web-only shape.
+Replace the example value before running `dx`. `env!` reads it at build time.
 
-## Auth lifecycle
-
-`window.Clerk` and auth loadedness are separate lifecycle facts:
-
-- `window.Clerk` appears after clerk-js has executed in the browser.
-- `AuthState::is_loaded` becomes true only after `Clerk.load()` completes.
-- `AuthState::status()` is the safest rendering input: `Loading`, `SignedOut`, or `SignedIn`.
-- Fullstack SSR initial state can report `is_signed_in: true` while `is_loaded: false`.
-- `use_auth()` exposes the signed-in initial auth snapshot immediately, including `user_id`, `session_id`, `org_id`, and `org_slug` when available.
-- `use_user()` and `use_session()` mirror Clerk React's stateful hook shape with `status`, `is_loaded`, `is_signed_in`, and optional hydrated browser `User` / `Session` details.
-
-This means a signed-in fullstack page can render plain signed-in guards during
-hydration without waiting for clerk-js details. Transient clerk-js loading
-observations preserve existing signed-in knowledge, so signed-in SSR initial state
-should not flash signed-out or loading UI while browser details catch up.
-
-## Migrating from Clerk React
-
-See [Migrating from Clerk React](docs/react-migration.md) to translate `Show`,
-widgets, hooks and custom buttons into Dioxus components and signals.
-
-## Recipes
-
-### Configure Clerk routing with props
-
-```rust
-ClerkProvider {
-    publishable_key: pk,
-    sign_in_url: "/sign-in",
-    sign_up_url: "/sign-up",
-    sign_in_fallback_redirect_url: "/dashboard",
-    sign_up_fallback_redirect_url: "/dashboard",
-    Router::<Route> {}
-}
+```bash
+export CLERK_PUBLISHABLE_KEY='pk_test_replace_with_your_publishable_key'
+dx serve --platform web
 ```
 
-Common Clerk options are component props. Use the `options` prop as an advanced raw escape hatch for Clerk options this crate has not named yet; explicit props win when both set the same Clerk option key.
+Open the local URL printed by `dx`. Choose **Sign in** to open the modal.
+After signing in, you should see the account menu and **Sign out** button.
+Mount just one `ClerkProvider` at the app or route-layout root.
 
-When using `Routing::Path` for embedded auth widgets, make sure your app router also matches Clerk-owned child paths under the widget URL. OAuth and SSO flows can return to paths such as `/sign-in/sso-callback`; in Dioxus Router, add a catch-all route such as `#[route("/sign-in/:..segments")]` that renders the same `<SignIn />` page. Use `Routing::Hash` if you want Clerk's internal routes kept out of the app path.
+For a backend, keep the same provider and follow the
+[native fullstack](docs/fullstack.md#native-dioxus-fullstack) or
+[Cloudflare Worker](docs/fullstack.md#cloudflare-workers) setup.
 
-```rust
-SignIn {
-    routing: Routing::Hash,
-    path: "/sign-in",
-    fallback: rsx! { div { class: "skeleton h-96 w-full" } },
-    options: serde_json::json!({
-        "appearance": { "variables": { "colorPrimary": "blue" } }
-    }),
-}
+## Examples
+
+Try the [minimal controls](https://clerk-demo.dioxus.cc/minimal) or the
+[server requests](https://clerk-demo.dioxus.cc/server) in the live gallery.
+Each page shows the [source](demo/src/examples/) alongside the running component.
+The hosted app uses a static SPA and Worker API routes.
+
+To run the native fullstack demo with [devenv](https://devenv.sh/), start at
+the repository root. Set both Clerk test keys in `.env` before starting:
+
+```bash
+cp .env.dist .env
+# Fill in CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY in .env.
+devenv up demo:serve
 ```
 
-### Programmatic Clerk actions
+Open `/minimal` at the address printed by the server. See the
+[demo instructions](demo/README.md) for running without devenv or with a Worker.
 
-```rust
-let clerk = use_clerk();
-clerk.open_sign_in();
-clerk.open_sign_up_with_options(SignUpOptions::new().routing(Routing::Hash));
-clerk.sign_out_with_options(SignOutOptions::new().redirect_url("/"));
-```
+## Documentation
 
-`use_clerk()` is cross-target, so fullstack components no longer need `cfg(target_arch = "wasm32")` just to render auth buttons. Browser actions are still only executed after hydration in the browser.
+| I want to… | Start here |
+|---|---|
+| Configure keys, routing, scripts or CSP | [Provider configuration](docs/configuration.md) |
+| Protect a server function or Axum route | [Fullstack authentication](docs/fullstack.md) |
+| Handle hydration, loading, failures and permissions | [Auth lifecycle](docs/auth-lifecycle.md) |
+| Request a token, require reverification or set up MFA | [Actions and session tasks](docs/recipes.md) |
+| Port React components and hooks | [Migrating from Clerk React](docs/react-migration.md) |
+| Test my application or sign-in flow | [Testing](docs/testing.md) |
 
-Use the `try_*` variants when the caller needs to await completion or handle
-errors locally:
+Browse the [documentation index](docs/README.md) or the versioned guides
+under [`dioxus_clerk::guides`](https://docs.rs/dioxus-clerk/latest/dioxus_clerk/guides/).
 
-```rust
-let clerk = use_clerk();
-rsx! {
-    button {
-        onclick: move |_| async move {
-            if let Err(err) = clerk.try_sign_out().await {
-                // Show local error UI, or fall back to use_clerk_error().
-                let _ = err;
-            }
-        },
-        "Sign out"
-    }
-}
-```
+## Feature flags
 
-`use_auth().get_token().await` mirrors Clerk React's `useAuth().getToken()`,
-and `use_auth().sign_out()` mirrors the common `useAuth().signOut()` path:
+| Feature | Default | Description |
+|---|:---:|---|
+| None | ✅ | Components, hooks, rendering gates, CSP helpers and browser consumption of the SSR seed. |
+| `server` | | Native Axum middleware, extractors, server-function context readers and SSR helpers. |
+| `worker` | | Enables `server` with Workers `fetch`. On wasm32 this replaces the browser client. |
+| `testing` | | Local test tokens. Enable only in `[dev-dependencies]`; add `server` to test the layer. |
 
-```rust
-let auth = use_auth();
-let token = auth
-    .get_token_with_options(
-        GetTokenOptions::new()
-            .template("api")
-            .organization_id("org_2ghi")
-            .leeway_in_seconds(30),
-    )
-    .await?;
-auth.sign_out_with_options(SignOutOptions::new().redirect_url("/"));
-```
+There are no default flags to disable. Build the browser and Worker separately:
+enabling `worker` in the browser build disables clerk-js integration.
 
-Use `use_clerk()` directly for custom design-system buttons:
+## Platform support
 
-```rust
-let clerk = use_clerk();
-rsx! {
-    button {
-        class: "btn btn-primary",
-        onclick: move |_| clerk.open_sign_in(),
-        "Sign in"
-    }
-}
-```
+| Platform | Support | Notes |
+|---|---|---|
+| Browser (`wasm32-unknown-unknown`) | Supported | Requires JavaScript and access to Clerk. Headless Chrome tests exercise the lifecycle and widgets with a fake `window.Clerk`. |
+| Native server | Supported | Integration tests cover verification and SSR. Browser actions run after hydration. |
+| Cloudflare Workers | Supported | The live demo uses the single-threaded Worker runtime. Threaded wasm is unsupported. |
 
-The generated `<SignInButton />`, `<SignUpButton />`, and `<SignOutButton />`
-components render their own native `<button>` and treat children as the button
-contents. Unlike Clerk React, they are not wrappers that can safely receive a
-nested custom `<button>`.
+## Compatibility
 
-### Step-up reverification
+| Dependency | Supported version |
+|---|---|
+| Dioxus | `0.7.10` or later in the `0.7` series |
+| Axum | `0.8` |
+| Browser bundles | clerk-js `6` and `@clerk/ui` `1` |
 
-`use_reverification()` guards a sensitive action: run it through `guard`, and if
-the action reports `ClerkError::NeedsReverification` (typically mapped from a
-server 403 via `ClerkError::from_reverification_hint`), the guard opens clerk-js's
-reverification prompt and retries the action once. A dismissed prompt surfaces as
-`ClerkError::ReverificationCancelled`.
-
-```rust
-let reverify = use_reverification();
-rsx! {
-    button {
-        onclick: move |_| async move {
-            let outcome = reverify.guard(|| async move {
-                delete_account().await // #[server] fn that may demand step-up
-            }).await;
-
-            match outcome {
-                Ok(_) => { /* action ran */ }
-                Err(ClerkError::ReverificationCancelled) => { /* user dismissed */ }
-                Err(_error) => { /* surface the failure */ }
-            }
-        },
-        "Delete account"
-    }
-}
-```
-
-### Session tasks (MFA setup)
-
-When a session is in a pending task state, read the task from
-`use_session().session().current_task` and mount the matching task widget, or
-pass `task_urls` to `ClerkProvider` to let clerk-js route pending users
-automatically. Opt the gate in to pending sessions with
-`treat_pending_as_signed_out: false`, otherwise `SignedIn` hides a pending user:
-
-```rust
-SignedIn { treat_pending_as_signed_out: false,
-    if let Some(task) = use_session().session().and_then(|s| s.current_task) {
-        match task.key {
-            SessionTaskKey::SetupMfa => rsx! { TaskSetupMFA {} },
-            key => rsx! { p { "Pending task: {key}. Route the user here." } },
-        }
-    }
-}
-```
-
-### Router and script loading
-
-`router_push` and `router_replace` are forwarded to Clerk as SPA navigation
-callbacks. Pass `Some(Callback::new(...))` when your router can navigate from a
-string path.
-
-```rust
-ClerkProvider {
-    publishable_key: pk,
-    sign_in_url: "/sign-in",
-    sign_up_url: "/sign-up",
-    router_push: Some(Callback::new(move |path: String| {
-        // Navigate with your app router here.
-    })),
-    Router::<Route> {}
-}
-```
-
-For CSP or custom script hosting, configure the injected clerk-js script:
-
-```rust
-ClerkProvider {
-    publishable_key: pk,
-    script_nonce: nonce,
-    clerk_js_url: "https://cdn.example.com/clerk.browser.js",
-    // Set false if you load clerk-js yourself before the provider starts.
-    load_clerk_js: true,
-    AppRoutes {}
-}
-```
-
-`proxy_url` and `domain` reroute both clerk-js's Frontend API requests and the
-injected bundles, as Clerk's own SDKs do. clerk-js reads them from its script
-tag when it starts, so if you load clerk-js yourself (`load_clerk_js: false`),
-put `data-clerk-proxy-url` / `data-clerk-domain` on your tag.
-
-When you send a Content-Security-Policy, `dioxus_clerk::csp::ClerkCsp` derives
-the sources Clerk needs from the publishable key, per directive, for you to
-merge into your own policy. It compiles for every target, so a native server
-or a Cloudflare Worker can build the header:
-
-```rust
-use dioxus_clerk::csp::ClerkCsp;
-
-let clerk = ClerkCsp::from_publishable_key(&pk)
-    .expect("a Clerk publishable key")
-    // Mirror the provider's `clerk_js_url`, `clerk_ui_url`, `proxy_url`, and
-    // `domain`, when set.
-    .with_clerk_js_url("https://cdn.example.com/clerk.browser.js");
-
-for (directive, sources) in clerk.directives() {
-    // Merge `sources` into your policy's `directive`.
-}
-```
-
-It contributes sources only. `'self'`, `'wasm-unsafe-eval'`, and anything else
-your app needs stay yours to add. Clerk's `style-src 'unsafe-inline'` is there
-because its components use runtime CSS-in-JS. The [`csp` module
-docs](https://docs.rs/dioxus-clerk/latest/dioxus_clerk/csp/) show a complete
-merge.
-
-### Loading and failure UI
-
-```rust
-ClerkLoading { p { "Loading auth..." } }
-ClerkLoaded { p { "Auth is ready." } }
-ClerkFailed { p { "Auth failed to initialize." } }
-```
-
-Use `use_clerk_error()` when you want to display the specific error. Use
-`use_clear_clerk_error()` from a dismiss button when the displayed error is
-recoverable:
-
-```rust
-let error = use_clerk_error();
-let clear_error = use_clear_clerk_error();
-
-rsx! {
-    if let Some(error) = error.read().as_ref() {
-        div { class: "alert alert-error",
-            span { "{error}" }
-            button { onclick: move |_| clear_error.call(()), "Dismiss" }
-        }
-    }
-}
-```
-
-In fullstack/SSR apps, prefer `SignedOutWhenLoaded` for signed-out CTAs that
-should not flash before clerk-js has finished checking the browser session:
-
-```rust
-SignedOutWhenLoaded {
-    fallback: rsx! { p { "Checking auth..." } },
-    SignInButton { class: "btn", "Sign in" }
-}
-SignedIn { UserButton {} }
-```
-
-### Rendering gates
-
-```rust
-Protect { role: "org:admin", span { "Admin only" } }
-
-Protect {
-    permission: "org:invoices:create",
-    fallback: rsx! { span { "No access" } },
-    span { "Create invoice" }
-}
-```
-
-`use_auth().has_role(...)`, `has_permission(...)`, and `has(AuthRequirement::permission(...))` use the same server-verified org claims.
+The server reads Clerk v2 and legacy v1 organization claims. The Rust API
+uses Dioxus signals and typed options; it is not a React compatibility layer.
 
 ## Testing
 
-The `testing` feature lets your tests exercise the real `ClerkAuthLayer`
-verification path with no Clerk instance, no network, and no secrets in CI.
+For a native server package, add the following to `Cargo.toml`:
 
 ```toml
 [dev-dependencies]
 dioxus-clerk = { version = "0.9", features = ["server", "testing"] }
 ```
 
-Most tests are not *about* Clerk — you need a signed-in user so you can test
-what your app does. That is the whole API:
+Create a local issuer with `let clerk = dioxus_clerk::testing::TestClerk::new()?;`.
+Pass `clerk.layer()?` to your router and send `clerk.cookie("user_2abc")?`
+as the request’s `Cookie` header.
+See the [testing guide](docs/testing.md) for custom claims, SSR and Playwright.
 
-```rust,ignore
-use dioxus_clerk::testing::TestClerk;
+## Security considerations
 
-let clerk = TestClerk::new()?;
+- Keep `CLERK_SECRET_KEY` in the server environment or a Worker secret binding.
+  Use the publishable key from the same instance for `ClerkProvider`.
+- `ClerkAuthLayer` verifies session signatures and timestamps and requires a
+  session ID by default. It **forwards even unauthenticated requests**. Require
+  `current_auth()?` or a `ClerkAuth` extractor and authorize the requested
+  operation on the server. `Protect` only controls rendering.
+- Issuer, audience and authorized-party restrictions are opt-in. Verification
+  uses cached signing keys, so a revoked session’s token can remain valid until
+  expiry. See [Configure verification](docs/fullstack.md#configure-verification).
 
-let app = my_app::router(clerk.layer()?);          // verifies this setup's tokens
-let cookie = clerk.cookie("user_2abc")?;           // send it with a request
-```
+## Related projects
 
-When auth *is* the subject, `TestIssuer` and `TestSession` build the claims —
-including the ones verification should reject (`expired()`,
-`without_session_id()`, a mismatched `with_authorized_party`). Organization
-permissions go in as plain `org:<feature>:<permission>` strings and are encoded
-into Clerk's packed v2 `fea`/`per`/`fpm` claims for you.
-
-**See [docs/testing.md](docs/testing.md)** for the full guide: SSR tests that
-need no token at all, sharing a key across processes, Playwright setup with the
-`window.Clerk` fake that keeps a browser suite from ever fetching clerk-js, and
-when to reach for Clerk's own `@clerk/testing` instead.
-
-Two things worth knowing up front:
-
-- No environment variables are needed. If your app calls
-  `ClerkAuthLayerConfig::from_env()` internally, factor the router so tests can
-  pass a config in.
-- `with_static_jwks` (what `TestClerk` uses) is not test-only. It also pins
-  signing keys in production — but a fixed keyset does not rotate, so tokens
-  signed by a newly rotated Clerk key are rejected until you update it. Prefer
-  the fetched default.
-
-## Documentation
-
-| Where | What |
-| --- | --- |
-| [docs.rs](https://docs.rs/dioxus-clerk) | API reference plus the long-form guides, versioned with each release. |
-| [`docs/`](docs/) | Markdown sources for those guides — the same content, browsable on GitHub. |
-| This README | Setup, quickstarts, and recipes. |
-
-The guides live once, as Markdown in `docs/`, and are rendered into the API docs
-under `dioxus_clerk::guides`. Coding agents working in a project that depends on
-this crate will find them on docs.rs or in the vendored crate source; no setup
-needed.
+| Project | Description |
+|---|---|
+| [`jwk-simple`](https://docs.rs/jwk-simple) | Selects Clerk signing keys from the JSON Web Key Set for server verification. |
+| [Partyline](https://github.com/sagikazarmark/partyline/blob/main/docs/how-to/authenticate-with-clerk.md) | Supply a Clerk session token when opening a WebSocket and verify it in the Worker’s upgrade handler. |
 
 ## License
 
