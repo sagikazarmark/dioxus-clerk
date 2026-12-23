@@ -1,3 +1,5 @@
+//! Cloudflare serves the SPA directly and sends `/api/*` to this Worker.
+
 use axum::extract::Extension;
 use axum::http::StatusCode;
 use axum::response::IntoResponse;

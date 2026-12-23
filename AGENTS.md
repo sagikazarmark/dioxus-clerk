@@ -1,8 +1,8 @@
 # Working on dioxus-clerk
 
-Clerk authentication for Dioxus 0.7. One crate, two build targets: a browser
-(wasm) client that drives clerk-js, and a native server half with Axum
-middleware that verifies Clerk session tokens.
+Clerk authentication for Dioxus 0.7. The browser client drives clerk-js.
+The Axum middleware verifies Clerk session tokens on native servers and
+Cloudflare Workers.
 
 Read [CONTEXT.md](CONTEXT.md) first — it defines the domain vocabulary (Clerk
 lifecycle, action dispatch, auth state, SSR seed, JS bridge layer, verification
@@ -17,7 +17,7 @@ different targets.
 - `src/bindings.rs`, `src/bridge.rs`, `src/handle.rs`, `src/lifecycle.rs`,
   `src/loader.rs` — browser only, gated on `cfg(clerk_client)` (emitted by
   `build.rs`: wasm32 *without* the `worker` feature).
-- `src/server/` — native only, behind the `server` feature.
+- `src/server/` — behind `server` on native, or `worker` on wasm.
 - `src/testing.rs` — behind the `testing` feature, independent of `server` so a
   harness that only mints tokens does not pull in axum and reqwest.
 
@@ -26,17 +26,21 @@ before claiming done.
 
 ## Checks
 
+Use `devenv shell -- just ci` before opening a PR. While iterating, run the
+individual CI recipes in `devenv shell`:
+
 ```bash
-cargo fmt
-cargo clippy --all-features --all-targets   # must be warning-free
-cargo test --all-features                   # native + integration tests
-cargo build --target wasm32-unknown-unknown # the browser half
-cargo doc --no-deps --features server,testing
-wasm-pack test --headless --chrome          # browser tests (slow)
+just fmt clippy     # formatting and warning-free Clippy
+just test           # native + integration tests
+just browser        # wasm build and headless Chrome tests
+just doc            # docs.rs feature set, warnings denied
+just audit deny     # dependency checks
+just demo check     # native tests, fullstack client, SPA and Worker
 ```
 
-`dagger check` runs all of it in pinned containers and is exactly what CI runs.
-Prefer it before opening a PR; prefer the individual commands while iterating.
+The demo is a separate Cargo workspace with a `worker/` member. The wasm-bindgen
+version in both lockfiles must match the CLI in devenv. CI uses a dummy publishable
+key for demo checks. See `demo/README.md` for live development.
 
 Some tests only exist under a feature or target: `tests/*.rs` files start with a
 `#![cfg(...)]` gate, so a bare `cargo test` silently runs almost none of the
@@ -89,8 +93,9 @@ that points at the guides rather than a second copy of them.
 
 ## Publishing
 
-`Cargo.toml` has no `include`/`exclude`, so **everything git-tracked ships** —
-CI workflows, devenv and dagger config, and these agent instructions included.
+The Release workflow takes a version or bump, verifies the package, commits
+both lockfiles with the version change, publishes through crates.io trusted
+publishing (the `crates` environment) and creates the GitHub release.
 Check what a release would carry with:
 
 ```bash
@@ -98,15 +103,7 @@ cargo package --list          # what would ship
 cargo package                 # also runs a verification build
 ```
 
-Narrowing this to an allowlist is planned (see Known gaps). The working recipe,
-for whenever it lands:
-
-```toml
-exclude = ["*", "!src", "!src/**", "!docs", "!docs/**", "!build.rs",
-           "!CONTEXT.md", "!LICENSE-APACHE", "!LICENSE-MIT", "!README.md"]
-```
-
-Two traps, both verified the hard way:
+`Cargo.toml` uses `exclude` as an allowlist. Two traps:
 
 - A directory needs *two* entries (`!docs` and `!docs/**`). Gitignore rules
   cannot re-include a file whose parent is still excluded, so `!docs` alone
@@ -123,5 +120,3 @@ Two traps, both verified the hard way:
 ## Known gaps
 
 - `README.md` links to `docs/react-migration.md`, which has never existed.
-- The published package carries contributor tooling and these instructions;
-  see Publishing for the allowlist that would fix it.

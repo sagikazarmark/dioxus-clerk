@@ -1,0 +1,102 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: devenv shell -- bash -e {0}
+
+jobs:
+  production:
+    name: Production
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push'
+
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.url }}
+
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - &checkout
+        name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - &setup-devenv
+        name: Set up devenv
+        uses: sagikazarmark/setup-devenv@c36f9e57ca50ee1a6dad1a05a1a684e321f8096a # v0.3.0
+
+      - &auth-cf
+        name: Authenticate to Cloudflare
+        uses: cf-contrib/cloudflare-sts@cc2136fe4db4051f40b44e25571e799fdcf5a056 # v0.23.2
+        with:
+          url: https://cloudflare-sts-api.mark-sagikazar.workers.dev
+          scopes: ${{ github.repository }}:ci.deploy
+
+      # https://github.com/cloudflare/workers-sdk/issues/17828
+      - name: Install Cloudflare CLI and build dependencies
+        run: just demo prepare-cloudflare
+
+      - name: Deploy
+        id: deploy
+        uses: ./.github/actions/cf-deploy
+        env: &clerk
+          CLERK_PUBLISHABLE_KEY: ${{ secrets.CLERK_PUBLISHABLE_KEY }}
+        with:
+          working-directory: demo
+          shell: devenv shell -- bash -e {0}
+          message: ${{ github.sha }}
+
+  preview:
+    name: Preview
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.type != 'Bot'
+
+    environment:
+      name: preview
+      url: ${{ steps.preview.outputs.url }}
+
+    concurrency:
+      group: deploy-preview-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+
+    steps:
+      - *checkout
+      - *setup-devenv
+      - *auth-cf
+
+      # https://github.com/cloudflare/workers-sdk/issues/17828
+      - name: Install Cloudflare CLI and build dependencies
+        run: just demo prepare-cloudflare
+
+      - name: Deploy preview
+        id: preview
+        uses: ./.github/actions/cf-preview
+        env: *clerk
+        with:
+          working-directory: demo
+          shell: devenv shell -- bash -e {0}
+          comment: true

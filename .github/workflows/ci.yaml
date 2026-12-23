@@ -1,0 +1,126 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: devenv shell -- bash -e {0}
+
+jobs:
+  fmt:
+    name: Format
+    runs-on: ubuntu-latest
+
+    steps:
+      - &checkout
+        name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - &setup-devenv
+        name: Set up devenv
+        uses: sagikazarmark/setup-devenv@c36f9e57ca50ee1a6dad1a05a1a684e321f8096a # v0.3.0
+
+      - name: Check formatting
+        run: just fmt
+
+  clippy:
+    name: Clippy
+    runs-on: ubuntu-latest
+
+    steps:
+      - *checkout
+      - *setup-devenv
+
+      - &rust-cache
+        name: Set up Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          cmd-format: devenv shell -- {0}
+
+      - name: Run Clippy
+        run: just clippy
+
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - *checkout
+      - *setup-devenv
+      - *rust-cache
+
+      - name: Run tests
+        run: just test
+
+  browser:
+    name: Browser
+    runs-on: ubuntu-latest
+
+    steps:
+      - *checkout
+      - *setup-devenv
+      - *rust-cache
+
+      - name: Build the wasm client and run tests in Chrome
+        run: just browser
+
+  doc:
+    name: Doc
+    runs-on: ubuntu-latest
+
+    steps:
+      - *checkout
+      - *setup-devenv
+      - *rust-cache
+
+      - name: Doc
+        run: just doc
+
+  audit:
+    name: Audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - *checkout
+      - *setup-devenv
+
+      - name: Audit dependencies
+        run: just audit
+
+  deny:
+    name: Deny
+    runs-on: ubuntu-latest
+
+    steps:
+      - *checkout
+      - *setup-devenv
+
+      - name: Check dependencies
+        run: just deny
+
+  demo:
+    name: Demo
+    runs-on: ubuntu-latest
+
+    steps:
+      - *checkout
+      - *setup-devenv
+
+      - name: Set up Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: demo
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          cmd-format: devenv shell -- {0}
+
+      - name: Test the demo and build the fullstack client, SPA and Worker
+        run: just demo check

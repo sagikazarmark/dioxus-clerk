@@ -1,5 +1,6 @@
-/.env
 /.env.prod
+/.dev.vars
+/.cloudflare/
 /.wrangler/
 /build/
 /dist/

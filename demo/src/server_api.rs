@@ -31,7 +31,7 @@ pub async fn my_counter() -> Result<u64, String> {
     get_my_counter().await.map_err(|error| error.to_string())
 }
 
-#[cfg(all(feature = "web", not(feature = "fullstack-web")))]
+#[cfg(not(any(feature = "server", feature = "fullstack-web")))]
 pub async fn my_counter() -> Result<u64, String> {
     fetch_u64("/api/get_my_counter").await
 }
@@ -39,7 +39,7 @@ pub async fn my_counter() -> Result<u64, String> {
 /// Call the plain `/api/whoami` route with an optional `Authorization: Bearer`
 /// token and return the verified user id (or an error string). Any HTTP client
 /// could make this call: that is the point of the bearer flow.
-#[cfg(feature = "web")]
+#[cfg(not(feature = "server"))]
 pub async fn who_am_i(token: Option<String>) -> Result<String, String> {
     let mut request = gloo_net::http::Request::get("/api/whoami");
     if let Some(token) = token {
@@ -54,12 +54,12 @@ pub async fn who_am_i(token: Option<String>) -> Result<String, String> {
 
 /// SSR never invokes the browser-side bearer call; this stub only exists so the
 /// example component compiles for the server target.
-#[cfg(all(feature = "server", not(feature = "web")))]
+#[cfg(feature = "server")]
 pub async fn who_am_i(_token: Option<String>) -> Result<String, String> {
     Err("bearer call runs in the browser".to_string())
 }
 
-#[cfg(all(feature = "web", not(feature = "fullstack-web")))]
+#[cfg(not(any(feature = "server", feature = "fullstack-web")))]
 async fn fetch_u64(url: &str) -> Result<u64, String> {
     let response = gloo_net::http::Request::post(url)
         .send()

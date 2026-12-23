@@ -1,45 +1,49 @@
-{ pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
+  imports = [ ./demo/_devenv.nix ];
+
   dotenv.enable = true;
 
-  dagger = {
-    enable = true;
-    version = "v1.0.0-beta.21";
+  browsers.chrome.enable = true;
 
-    dang.enable = true;
-  };
+  # ChromeDriver otherwise prefers a system browser, which can be a different major version.
+  env.WASM_BINDGEN_TEST_WEBDRIVER_JSON = pkgs.writeText "webdriver.json" (
+    builtins.toJSON (
+      lib.recursiveUpdate (builtins.fromJSON (builtins.readFile ./webdriver.json)) {
+        "goog:chromeOptions".binary = config.browsers.chrome.executable;
+      }
+    )
+  );
 
   # Required by arborium
   env.CC_wasm32_unknown_unknown = "${pkgs.llvmPackages.clang-unwrapped}/bin/clang";
 
   packages = with pkgs; [
-    lld
+    just
+    jq
 
     cargo-audit
     cargo-deny
-    cargo-hack
-    cargo-nextest
     cargo-release
     cargo-watch
-
-    wasm-pack
   ];
-
-  dioxus = {
-    enable = true;
-  };
 
   languages = {
     rust = {
       enable = true;
       channel = "stable";
-      targets = [ "wasm32-unknown-unknown" ];
-    };
-
-    javascript = {
-      enable = true;
-      npm.enable = true;
+      lld.enable = true;
+      wasm = {
+        enable = true;
+        cargoLock = ./Cargo.lock;
+        wasm-bindgen-test-runner.enable = true;
+      };
     };
   };
 }

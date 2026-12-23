@@ -1,0 +1,58 @@
+set lazy
+set default-list
+set ignore-comments
+
+[private]
+install:
+    npm ci --ignore-scripts
+
+# Build the assets (Tailwind CSS and daisyUI).
+build-assets: install css
+
+[private]
+css:
+    npm exec -- tailwindcss -i style.css -o assets/style.css --minify
+
+# Watch the compiled assets for changes.
+watch-assets:
+    npm exec -- tailwindcss -i style.css -o assets/style.css --watch=always
+
+[private]
+require-key:
+    @: "${CLERK_PUBLISHABLE_KEY:?Set CLERK_PUBLISHABLE_KEY before building the demo}"
+
+# Serve the native fullstack demo for development.
+[positional-arguments]
+serve *args: require-key
+    dx serve --fullstack --interactive false --open false "$@" \
+        @client --platform web --no-default-features --features fullstack-web \
+        @server --platform server --no-default-features --features server
+
+# Install the Cloudflare CLI and prepare for its custom build.
+prepare-cloudflare: install
+    # Wrangler checks the assets directory before invoking its custom build.
+    mkdir -p dist/public
+
+# Package the Worker and SPA in .cloudflare/output/v1.
+build: prepare-cloudflare
+    npm exec -- cf build
+
+# Wrangler calls this from cf build and cf previews deploy.
+bundle: require-key clean css
+    dx bundle --release --platform web --fullstack false --debug-symbols false --out-dir dist
+    worker-build --release --out-dir ../dist/worker worker
+
+[private]
+clean:
+    rm -rf dist
+
+# Run the demo's native tests without contacting Clerk.
+[env("CLERK_PUBLISHABLE_KEY", "pk_test_dummy")]
+test: build-assets
+    cargo test --locked --features server
+
+# Exercise all demo builds without Clerk or Cloudflare credentials.
+[env("CLERK_PUBLISHABLE_KEY", "pk_test_dummy")]
+check: test prepare-cloudflare
+    cargo build --locked --target wasm32-unknown-unknown --features fullstack-web
+    npm exec -- cf build

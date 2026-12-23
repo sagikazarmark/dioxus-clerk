@@ -1,8 +1,0 @@
-[application]
-default_platform = "fullstack"
-
-[web.app]
-title = "dioxus-clerk demo"
-
-[web.watcher]
-watch_path = ["src"]
