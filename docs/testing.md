@@ -177,7 +177,7 @@ than signing in through Clerk.
 Server-rendered output for a signed-in user needs no token, no layer, and no
 key — construct the initial state directly:
 
-```rust,ignore
+```rust
 use dioxus_clerk::core::ClerkAuth;
 use dioxus_clerk::ssr::{InitialAuthSnapshot, InitialState};
 
@@ -187,6 +187,9 @@ auth.org_role = Some("org:admin".into());
 
 let signed_in = InitialState::new(InitialAuthSnapshot::from(&auth), Some("pk_test_..."));
 let signed_out = InitialState::new(InitialAuthSnapshot::signed_out(), Some("pk_test_..."));
+
+assert_eq!(signed_in.auth.user_id.as_deref(), Some("user_2abc"));
+assert!(signed_out.auth.user_id.is_none());
 ```
 
 This is the cheapest way to assert that `<SignedIn>` / `<SignedOut>` /
@@ -434,13 +437,20 @@ browser run.
 
 #### Playwright configuration
 
+Use a test-only server example (`examples/test-server.rs`) that serves your
+application with the shared test layer on port 8080. Cargo examples can use
+dev-dependencies; a normal `cargo run` binary cannot. If your application
+forwards a `server` feature, add `--features server` to the server command.
+
 ```js
 // playwright.config.js
+import { defineConfig } from "@playwright/test";
+
 export default defineConfig({
   globalSetup: "./tests/browser/global-setup.js",
   use: { baseURL: "http://127.0.0.1:8080" },
   webServer: {
-    command: "cargo run --features server",
+    command: "cargo run --example test-server",
     url: "http://127.0.0.1:8080",
     reuseExistingServer: !process.env.CI,
   },
@@ -460,6 +470,7 @@ export default function globalSetup() {
 
 ```js
 import { readFileSync } from "node:fs";
+import { test } from "@playwright/test";
 import { installClerkFake } from "./clerk-fake.js";
 
 const tokens = JSON.parse(readFileSync("target/test-tokens.json", "utf8"));
@@ -538,6 +549,7 @@ export default async function globalSetup() {
 ```
 
 ```js
+import { expect, test } from "@playwright/test";
 import { clerk, setupClerkTestingToken } from "@clerk/testing/playwright";
 
 test("a user can sign in through Clerk's form", async ({ page }) => {
