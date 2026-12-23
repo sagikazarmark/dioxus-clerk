@@ -48,7 +48,7 @@ gloo-net = "0.6"
 # dx and worker-build install the wasm-bindgen CLI at the version in this
 # lockfile, while the devenv provides it at the root Cargo.lock's version, so
 # the two must agree: keep this pin equal to `wasm-bindgen` in ../Cargo.lock.
-wasm-bindgen = "=0.2.129"
+wasm-bindgen = "=0.2.130"
 
 # Shared with the Worker crate.
 [profile.release]

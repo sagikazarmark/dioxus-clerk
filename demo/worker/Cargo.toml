@@ -11,7 +11,7 @@ dioxus-clerk = { workspace = true, features = ["worker"] }
 axum = { version = "0.8", default-features = false, features = ["json"] }
 serde_json = "1"
 tower-service = "0.3"
-worker = { version = "0.8", features = ["http", "axum"] }
+worker = { version = "0.9", features = ["http", "axum"] }
 
 [lib]
 crate-type = ["cdylib"]
