@@ -54,14 +54,10 @@ type ServiceFuture<E> = Pin<Box<dyn Future<Output = Result<Response<Body>, E>>>>
 ///
 /// # Restricting accepted tokens
 ///
-/// With the default configuration, **any** JWT signed by your Clerk instance
-/// key verifies, including tokens minted from Clerk JWT templates for
-/// third-party integrations, which legitimately reach browsers. If your
-/// instance uses JWT templates, configure
-/// [`ClerkAuthLayerConfig::with_issuers`] and
-/// [`ClerkAuthLayerConfig::with_authorized_parties`] (and audiences where
-/// applicable) via [`ClerkAuthLayer::from_config`] so integration tokens
-/// cannot pass as session tokens.
+/// By default a nonempty session id (`sid`) is required, so JWT-template
+/// tokens without one cannot authenticate as sessions. If multiple apps
+/// share an instance, restrict issuers, authorized parties and audiences
+/// as appropriate via [`ClerkAuthLayerConfig`] and [`Self::from_config`].
 ///
 /// # Verification model and limitations
 ///
@@ -70,7 +66,7 @@ type ServiceFuture<E> = Pin<Box<dyn Future<Output = Result<Response<Body>, E>>>>
 /// state. Two consequences follow, both inherent to networkless JWT
 /// verification and matching Clerk's own backend model:
 ///
-/// - **No revocation window.** A token whose session has since been signed out
+/// - **No live revocation check.** A token whose session has since been signed out
 ///   or revoked stays accepted until its `exp`. Clerk session tokens are
 ///   short-lived (about a minute), so the exposure is bounded by that lifetime
 ///   rather than by revocation. Gate anything that must react to revocation

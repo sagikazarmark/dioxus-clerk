@@ -22,9 +22,9 @@ pub(crate) const DEFAULT_CLOCK_SKEW: Duration = Duration::from_secs(5);
 /// # Security: default claim acceptance
 ///
 /// By default (with no issuers, audiences, or authorized parties configured)
-/// verification accepts **any** RS256 JWT that is signed by your instance's
-/// JWKS and passes standard `exp`/`nbf` validation. The `iss`, `aud`, and
-/// `azp` claims are not checked.
+/// verification checks the RS256 signature against your instance's JWKS,
+/// validates timestamps and requires `exp`, a nonempty `sub` and a nonempty
+/// `sid`. The `iss`, `aud`, and `azp` claims are not checked.
 ///
 /// This is safe for the common single-instance case: the JWKS endpoint is
 /// scoped to your Clerk instance by the secret key, so a token that verifies
@@ -122,7 +122,7 @@ impl ClerkAuthLayerConfig {
     /// cache, and no refresh, so the secret key is unused and may be empty.
     ///
     /// This is the offline path for tests — pair it with
-    /// [`TestIssuer`](crate::testing::TestIssuer) to verify locally minted
+    /// [`TestIssuer`](https://docs.rs/dioxus-clerk/latest/dioxus_clerk/testing/struct.TestIssuer.html) to verify locally minted
     /// tokens without standing up a JWKS mock server at all.
     ///
     /// It is also usable in production to pin signing keys, but note that a

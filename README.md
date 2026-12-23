@@ -23,17 +23,7 @@ Most apps depend on `dioxus-clerk` directly:
 dioxus-clerk = "0.9"
 ```
 
-Fullstack apps enable the `server` feature on the native server build:
-
-```toml
-[dependencies]
-dioxus-clerk = "0.9"
-
-[features]
-default = []
-web = []
-server = ["dioxus-clerk/server"]
-```
+For fullstack apps, follow the [native server or Worker setup](docs/fullstack.md).
 
 ### Feature flags
 
@@ -133,49 +123,6 @@ fn App() -> Element {
 ```
 
 See `demo/` for a working app; its `/minimal` route contains the same web-only shape.
-
-## Quickstart (fullstack)
-
-The `demo/` app uses this fullstack shape:
-
-```rust
-#[cfg(feature = "server")]
-{
-    use dioxus::server::{axum, serve, DioxusRouterExt, ServeConfig};
-    use dioxus_clerk::server::ClerkAuthLayer;
-    serve(|| async move {
-        let auth_layer = ClerkAuthLayer::from_env().expect("CLERK_SECRET_KEY");
-        Ok(axum::Router::new()
-            .serve_dioxus_application(ServeConfig::new(), App)
-            .layer(auth_layer))
-    });
-}
-
-#[server]
-async fn whoami() -> Result<String, ServerFnError> {
-    use dioxus_clerk::server::current_auth;
-    let auth = current_auth()?;
-    Ok(auth.user_id)
-}
-```
-
-With the `server` feature enabled, `ClerkError` converts into Dioxus'
-`ServerFnError`, so server functions returning `Result<_, ServerFnError>` can
-use `current_auth()?` directly.
-
-### Server organization claims
-
-`ClerkAuthLayer` supports both current Clerk v2 session tokens and legacy v1
-flat organization claims. For v2 tokens, it maps the nested `o` claim into
-`ClerkAuth` and reconstructs custom permissions from `fea`, `o.per`, and
-`o.fpm`. A nested v2 organization takes precedence when both representations
-are present; v1 and v2 permissions are never combined. Missing or malformed v2
-permission compression grants no permissions.
-
-Authorization keys use Clerk's canonical vocabulary. Roles are
-`org:<role>` (for example, `org:admin`), and custom permissions are
-`org:<feature>:<permission>` (for example, `org:invoices:create`). Clerk v2
-role claims omit the `org:` prefix on the wire; `ClerkAuthLayer` restores it.
 
 ## Auth lifecycle
 
@@ -449,23 +396,6 @@ Protect {
 ```
 
 `use_auth().has_role(...)`, `has_permission(...)`, and `has(AuthRequirement::permission(...))` use the same server-verified org claims.
-
-### Axum handlers
-
-For Dioxus server functions, use `current_auth()` / `current_auth_opt()`. For
-regular Axum handlers under `ClerkAuthLayer`, use extractors:
-
-```rust
-use dioxus_clerk::server::ClerkAuth;
-
-async fn private_handler(auth: ClerkAuth) -> String {
-    auth.user_id
-}
-
-async fn public_handler(auth: Option<ClerkAuth>) -> String {
-    auth.map(|auth| auth.user_id).unwrap_or_else(|| "anonymous".into())
-}
-```
 
 ## Testing
 

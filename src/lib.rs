@@ -48,7 +48,7 @@
 //! | --- | --- | --- |
 //! | *(none)* | ✅ | Client components, hooks, guards, Clerk widgets, and SSR consumption. |
 //! | `server` | | Axum middleware, extractors, `#[server]` context readers, and SSR initial-state helpers. Enable on the native server build only. |
-//! | `worker` | | `server` plus `Send`-wrapped middleware futures for single-threaded Cloudflare Workers. |
+//! | `worker` | | Enables `server` with Workers `fetch` on single-threaded Cloudflare Workers. Replaces the browser client on wasm32. |
 //! | `testing` | | Test helpers (`TestClerk`) that mint Clerk-shaped session tokens locally. Enable under `[dev-dependencies]` only. |
 //!
 //! [Dioxus]: https://dioxuslabs.com
@@ -169,6 +169,9 @@ mod startup;
 /// are reachable without leaving the API documentation.
 #[cfg(doc)]
 pub mod guides {
+    #[doc = include_str!("../docs/fullstack.md")]
+    pub mod fullstack {}
+
     #[doc = include_str!("../docs/react-migration.md")]
     pub mod react_migration {}
 
