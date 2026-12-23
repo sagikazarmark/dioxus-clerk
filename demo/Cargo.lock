@@ -2656,9 +2656,9 @@ dependencies = [
 
 [[package]]
 name = "jwk-simple"
-version = "0.7.0"
+version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b7a071eca79dc7e3db2a8c9267d1fb227c4182df24013bc19272b2f944ed10a7"
+checksum = "338162a32a60e18d8b23763e3273c64fabef1314688a431f25bd46a8dc5efe65"
 dependencies = [
  "async-trait",
  "base64ct",

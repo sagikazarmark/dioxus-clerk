@@ -81,7 +81,7 @@ web-sys = { version = "0.3", features = [
 ] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-jwk-simple = { version = "0.7.0", default-features = false, features = ["reqwest"], optional = true }
+jwk-simple = { version = "0.8.0", default-features = false, features = ["reqwest"], optional = true }
 reqwest = { version = "0.13", default-features = false, features = ["rustls"], optional = true }
 
 [dev-dependencies]
