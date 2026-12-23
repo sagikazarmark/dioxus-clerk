@@ -129,10 +129,10 @@ mod tests {
     }
 
     fn remove_initial_state_script() {
-        if let Some(document) = window().and_then(|window| window.document()) {
-            if let Some(script) = document.get_element_by_id(INITIAL_STATE_SCRIPT_ID) {
-                script.remove();
-            }
+        if let Some(document) = window().and_then(|window| window.document())
+            && let Some(script) = document.get_element_by_id(INITIAL_STATE_SCRIPT_ID)
+        {
+            script.remove();
         }
     }
 

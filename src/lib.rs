@@ -58,9 +58,8 @@
 //!
 //! [Dioxus]: https://dioxuslabs.com
 
-#![forbid(unsafe_code)]
 #![warn(missing_docs)]
-// docs.rs passes --cfg docsrs (see [package.metadata.docs.rs]) and builds on
+// docs.rs automatically passes --cfg docsrs and builds on
 // nightly, where doc_cfg renders feature-requirement badges.
 #![cfg_attr(docsrs, feature(doc_cfg))]
 

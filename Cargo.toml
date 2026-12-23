@@ -8,8 +8,20 @@ license = "MIT OR Apache-2.0"
 repository = "https://github.com/sagikazarmark/dioxus-clerk"
 keywords = ["clerk", "dioxus", "authentication", "auth", "wasm"]
 categories = ["authentication", "web-programming", "wasm"]
-exclude = ["*", "!src", "!src/**", "!docs", "!docs/**", "!build.rs",
-           "!CONTEXT.md", "!LICENSE-APACHE", "!LICENSE-MIT", "!README.md"]
+# Keep the archive closed without making `include` walk devenv's Nix profile.
+# Re-admit both each directory and its contents, including the embedded guides.
+exclude = [
+    "*",
+    "!src",
+    "!src/**",
+    "!docs",
+    "!docs/**",
+    "!build.rs",
+    "!CONTEXT.md",
+    "!LICENSE-APACHE",
+    "!LICENSE-MIT",
+    "!README.md",
+]
 
 [features]
 default = []
@@ -61,6 +73,10 @@ tracing = { version = "0.1", optional = true }
 url = { version = "2", optional = true }
 web-time = { version = "1", optional = true }
 
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+jwk-simple = { version = "0.9.0", default-features = false, features = ["reqwest"], optional = true }
+reqwest = { version = "0.13", default-features = false, features = ["rustls"], optional = true }
+
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 futures-util = { version = "0.3", default-features = false }
 gloo-timers = { version = "0.4", features = ["futures"] }
@@ -79,10 +95,6 @@ web-sys = { version = "0.3", features = [
     "HtmlScriptElement",
     "Window",
 ] }
-
-[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-jwk-simple = { version = "0.9.0", default-features = false, features = ["reqwest"], optional = true }
-reqwest = { version = "0.13", default-features = false, features = ["rustls"], optional = true }
 
 [dev-dependencies]
 futures-util = "0.3"
@@ -105,14 +117,21 @@ tokio = { version = "1", features = ["macros", "rt", "rt-multi-thread", "net"] }
 # Keep validation off transitive releases that require a newer Rust than this crate's MSRV.
 wiremock = "=0.6.5"
 
-# docs.rs builds with the server feature and --cfg docsrs so the
-# feature-requirement badges (doc_cfg) render on feature-gated items.
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rustdoc]
+broken_intra_doc_links = "deny"
+
+# Enabling `worker` would replace the browser client on wasm32.
 [package.metadata.docs.rs]
 features = ["server", "testing"]
-rustdoc-args = ["--cfg", "docsrs"]
+targets = ["x86_64-unknown-linux-gnu", "wasm32-unknown-unknown"]
 
 [package.metadata.release]
-sign-tag = true
 allow-branch = ["main"]
 pre-release-commit-message = "chore: release v{{version}}"
 tag-message = "Release {{version}}"

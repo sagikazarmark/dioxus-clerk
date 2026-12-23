@@ -61,8 +61,9 @@ Match these; they are visible in any file you open.
 - **Public API is curated.** `src/lib.rs` re-exports an explicit list rather than
   glob-re-exporting modules, so a new `pub` item does not silently land at the
   crate root. Add to the list deliberately.
-- **`#![warn(missing_docs)]` and `#![forbid(unsafe_code)]` are on.** Every public
-  item needs a doc comment.
+- **Document every public item.** `src/lib.rs` warns on `missing_docs` for the
+  library API. Cargo forbids `unsafe_code` on all targets, including tests and
+  build scripts, and denies broken intra-doc links.
 - **`#[non_exhaustive]` on public enums and structs** that mirror Clerk concepts,
   so new Clerk fields are not breaking changes.
 

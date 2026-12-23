@@ -93,8 +93,7 @@
 
 // This module documents how its tokens reach `ClerkAuthLayer`, so it links into
 // `crate::server` — which does not exist when `testing` is enabled on its own.
-// The links are correct wherever they are readable (docs.rs builds every
-// feature); only that one configuration cannot resolve them.
+// docs.rs enables both `server` and `testing`, so it checks these links.
 #![cfg_attr(not(feature = "server"), allow(rustdoc::broken_intra_doc_links))]
 
 use std::collections::BTreeMap;
