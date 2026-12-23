@@ -1,9 +1,10 @@
 # dioxus-clerk
 
-[![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/sagikazarmark/dioxus-clerk/ci.yaml?style=flat-square)](https://github.com/sagikazarmark/dioxus-clerk/actions/workflows/ci.yaml)
+[![CI](https://img.shields.io/github/actions/workflow/status/sagikazarmark/dioxus-clerk/ci.yaml?style=flat-square&label=CI)](https://github.com/sagikazarmark/dioxus-clerk/actions/workflows/ci.yaml)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/sagikazarmark/dioxus-clerk/badge?style=flat-square)](https://securityscorecards.dev/viewer/?uri=github.com/sagikazarmark/dioxus-clerk)
 [![crates.io](https://img.shields.io/crates/v/dioxus-clerk?style=flat-square)](https://crates.io/crates/dioxus-clerk)
 [![docs.rs](https://img.shields.io/docsrs/dioxus-clerk?style=flat-square)](https://docs.rs/dioxus-clerk)
+[![Rust version](https://img.shields.io/crates/msrv/dioxus-clerk?style=flat-square)](https://crates.io/crates/dioxus-clerk)
 
 **Clerk integration for [Dioxus](https://dioxuslabs.com): components, hooks, and SSR initial state for web and fullstack apps.**
 
@@ -32,14 +33,14 @@ Most apps depend on `dioxus-clerk` directly:
 
 ```toml
 [dependencies]
-dioxus-clerk = "0.8"
+dioxus-clerk = "0.9"
 ```
 
 Fullstack apps enable the `server` feature on the native server build:
 
 ```toml
 [dependencies]
-dioxus-clerk = "0.8"
+dioxus-clerk = "0.9"
 
 [features]
 default = []
@@ -504,7 +505,7 @@ verification path with no Clerk instance, no network, and no secrets in CI.
 
 ```toml
 [dev-dependencies]
-dioxus-clerk = { version = "0.8", features = ["server", "testing"] }
+dioxus-clerk = { version = "0.9", features = ["server", "testing"] }
 ```
 
 Most tests are not *about* Clerk — you need a signed-in user so you can test
@@ -553,30 +554,12 @@ under `dioxus_clerk::guides`. Coding agents working in a project that depends on
 this crate will find them on docs.rs or in the vendored crate source; no setup
 needed.
 
-Contributors (and their agents) should start with [AGENTS.md](AGENTS.md) and
-[CONTEXT.md](CONTEXT.md).
-
-## Development
-
-Run the same [checks as CI](.github/workflows/ci.yaml) in the pinned devenv
-shell. Tests and build checks work without Clerk or Cloudflare credentials.
-
-```bash
-devenv shell
-just ci
-```
-
-Run `just` or `just demo` to list individual recipes. `just test` exercises the
-native library with all features, `just browser` builds the wasm client and runs
-its tests in headless Chrome, and `just demo check` covers the demo's native,
-fullstack web, SPA and Worker builds.
-
 ## License
 
 Licensed under either of
 
-- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE) or <http://www.apache.org/licenses/LICENSE-2.0>)
-- MIT license ([LICENSE-MIT](LICENSE-MIT) or <http://opensource.org/licenses/MIT>)
+- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE) or <https://www.apache.org/licenses/LICENSE-2.0>)
+- MIT license ([LICENSE-MIT](LICENSE-MIT) or <https://opensource.org/licenses/MIT>)
 
 at your option.
 

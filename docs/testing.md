@@ -26,16 +26,21 @@ trusts [one family or the other](#the-two-modes-cannot-share-a-server), not both
 
 ## Setup
 
-Add the crate under dev-dependencies with the `testing` feature. Keep it out of
-`[dependencies]` — it mints tokens a correctly configured verifier accepts.
+For a native server, enable `testing` only in `[dev-dependencies]` in
+`Cargo.toml`. It mints tokens a verifier configured with the test keys accepts.
 
 ```toml
 [dependencies]
-dioxus-clerk = { version = "0.8", features = ["server"] }
+dioxus-clerk = { version = "0.9", features = ["server"] }
 
 [dev-dependencies]
-dioxus-clerk = { version = "0.8", features = ["server", "testing"] }
+dioxus-clerk = { version = "0.9", features = ["server", "testing"] }
 ```
+
+In a shared web/server package, keep forwarding `server` only on the server
+build and put the test entry under `[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]`.
+A separate token-minting harness can enable `testing` alone; `layer()` and
+`config()` also need `server`.
 
 ### Environment variables
 
@@ -392,6 +397,7 @@ them in Rust and hand them over:
 
 ```rust,ignore
 // examples/mint-test-tokens.rs
+use dioxus_clerk::serde_json;
 use dioxus_clerk::testing::{TestClerk, TestIssuer};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
