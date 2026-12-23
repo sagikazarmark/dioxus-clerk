@@ -18,13 +18,14 @@ deploy=$(jq -ces 'map(select(.type == "deploy")) | last' "$output")
 version=$(jq -er '.version_id | strings | select(test("^[a-zA-Z0-9_-]+$"))' <<<"$deploy")
 targets=$(jq -c '.targets // []' <<<"$deploy")
 
-# Custom domains carry a description. Other targets can be schedules, queues or wildcard routes.
+# cf can list workers.dev first, even when a custom domain is configured.
 url=$PUBLIC_URL
 if [[ -z $url ]]; then
-  url=$(jq -r '[
-    .[] | if test("^[a-zA-Z0-9.-]+ \\(custom domain") then "https://" + split(" ")[0] else . end
-    | select(test("^https?://[^*[:space:]]+$"))
-  ][0] // ""' <<<"$targets")
+  url=$(jq -r '
+    first(.[] | select(test("^[a-zA-Z0-9.-]+ \\(custom domain")) | "https://" + split(" ")[0])
+    // first(.[] | select(test("^https?://[^*[:space:]]+$")))
+    // ""
+  ' <<<"$targets")
 fi
 
 summary=$(printf '%s\n' \
