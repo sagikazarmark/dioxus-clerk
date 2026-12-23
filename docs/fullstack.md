@@ -11,16 +11,19 @@ access to the requested resource in every private handler. A UI gate such as
 
 ## Native Dioxus fullstack
 
-Starting from the [web quick start](https://github.com/sagikazarmark/dioxus-clerk#quick-start),
-replace the dependency entries in `Cargo.toml` and add these features. Move
-`dioxus/web` out of the unconditional dependency so the native binary only
-includes the server renderer.
+Follow the [web quick start](https://github.com/sagikazarmark/dioxus-clerk#quick-start)
+but add `fullstack` instead of `web`. If you already ran the quick start,
+run `cargo rm dioxus` first so Cargo won't keep `web` enabled for the
+native binary.
+
+```bash
+cargo add dioxus --features fullstack
+cargo add dioxus-clerk
+```
+
+In `Cargo.toml`, define the app features that select the renderer for each build:
 
 ```toml
-[dependencies]
-dioxus = { version = "0.7.10", features = ["fullstack"] }
-dioxus-clerk = "0.9"
-
 [features]
 default = []
 web = ["dioxus/web"]
@@ -160,11 +163,10 @@ in rendering gates.
 Build the browser SPA without `worker`. In a **separate Worker package**,
 enable `worker` instead of enabling `server` directly:
 
-```toml
-[dependencies]
-dioxus-clerk = { version = "0.9", features = ["worker"] }
-axum = { version = "0.8", default-features = false, features = ["json"] }
-worker = { version = "0.8", features = ["http", "axum"] }
+```bash
+cargo add dioxus-clerk --features worker
+cargo add axum --no-default-features --features json
+cargo add worker --features http,axum
 ```
 
 Read `CLERK_SECRET_KEY` from the Worker secret binding and pass it to

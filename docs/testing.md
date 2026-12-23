@@ -26,19 +26,21 @@ trusts [one family or the other](#the-two-modes-cannot-share-a-server), not both
 
 ## Setup
 
-For a native server, enable `testing` only in `[dev-dependencies]` in
-`Cargo.toml`. It mints tokens a verifier configured with the test keys accepts.
+For a native server, enable `testing` only on the dev-dependency. It mints
+tokens a verifier configured with the test keys accepts.
 
-```toml
-[dependencies]
-dioxus-clerk = { version = "0.9", features = ["server"] }
-
-[dev-dependencies]
-dioxus-clerk = { version = "0.9", features = ["server", "testing"] }
+```bash
+cargo add dioxus-clerk --features server
+cargo add --dev dioxus-clerk --features server,testing
 ```
 
 In a shared web/server package, keep forwarding `server` only on the server
-build and put the test entry under `[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]`.
+build and add the dev-dependency only for native targets:
+
+```bash
+cargo add --dev --target 'cfg(not(target_arch = "wasm32"))' dioxus-clerk --features server,testing
+```
+
 A separate token-minting harness can enable `testing` alone; `layer()` and
 `config()` also need `server`.
 

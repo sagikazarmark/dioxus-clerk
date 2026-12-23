@@ -34,8 +34,8 @@ For a browser-only app, install Rust 1.93 or later and the Dioxus 0.7 CLI
 rustup target add wasm32-unknown-unknown
 cargo new clerk-web
 cd clerk-web
-cargo add dioxus@0.7.10 --features web
-cargo add dioxus-clerk@0.9
+cargo add dioxus --features web
+cargo add dioxus-clerk
 ```
 
 Replace `src/main.rs` with:
@@ -138,11 +138,10 @@ uses Dioxus signals and typed options; it is not a React compatibility layer.
 
 ## Testing
 
-For a native server package, add the following to `Cargo.toml`:
+For a native server package, enable `testing` only on the dev-dependency:
 
-```toml
-[dev-dependencies]
-dioxus-clerk = { version = "0.9", features = ["server", "testing"] }
+```bash
+cargo add --dev dioxus-clerk --features server,testing
 ```
 
 Create a local issuer with `let clerk = dioxus_clerk::testing::TestClerk::new()?;`.
