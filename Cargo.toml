@@ -6,9 +6,10 @@ edition = "2024"
 rust-version = "1.92"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/sagikazarmark/dioxus-clerk"
-homepage = "https://github.com/sagikazarmark/dioxus-clerk"
 keywords = ["clerk", "dioxus", "authentication", "auth", "wasm"]
 categories = ["authentication", "web-programming", "wasm"]
+exclude = ["*", "!src", "!src/**", "!docs", "!docs/**", "!build.rs",
+           "!CONTEXT.md", "!LICENSE-APACHE", "!LICENSE-MIT", "!README.md"]
 
 [features]
 default = []
@@ -111,8 +112,8 @@ features = ["server", "testing"]
 rustdoc-args = ["--cfg", "docsrs"]
 
 [package.metadata.release]
-sign-commit = true
 sign-tag = true
-shared-version = true
+allow-branch = ["main"]
+pre-release-commit-message = "chore: release v{{version}}"
 tag-message = "Release {{version}}"
 tag-name = "v{{version}}"

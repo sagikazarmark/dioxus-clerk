@@ -16,9 +16,9 @@ The demo has two supported server modes:
 | `src/app.rs` | Router (`Route`), the single `ClerkProvider`, and the header + grouped sidebar shell. |
 | `src/components{.rs,/...}` | Shared gallery presentation plus Clerk-specific setup and loading helpers. |
 | `src/server_api.rs` | The `/server` page's backend: a cookie-verified server fn and a bearer `/api/whoami` route. |
-| `src/worker.rs` | Cloudflare Worker entry (`lib.rs`); mirrors the `/api/*` routes. |
+| `worker/src/lib.rs` | Cloudflare Worker crate; mirrors the `/api/*` routes. |
 
-The `web`/`server` builds use [`dioxus-code`](https://crates.io/crates/dioxus-code)'s compile-time `code!` macro for the snippets; the Worker build renders no pages, so the highlighter is gated out of the `worker` feature.
+The app uses [`dioxus-code`](https://crates.io/crates/dioxus-code)'s compile-time `code!` macro for the snippets. The separate Worker crate enables `dioxus-clerk/worker` and leaves out the highlighter and Dioxus fullstack's native networking dependencies.
 
 ## Routes
 
@@ -51,91 +51,63 @@ using the shared system light/dark demo theme.
 
 ## Prerequisites
 
-The root devenv shell supplies Rust 1.97, the `wasm32-unknown-unknown` target,
-Node, npm, Dagger, and a wasm-capable LLVM Clang. Install Dioxus CLI 0.7.9
-separately; without devenv, install the other equivalent tools as well. Apple
-Clang cannot compile the `code!` highlighter for wasm. Obtain these Clerk keys:
+The root [devenv](https://devenv.sh/) shell supplies Rust, `wasm32-unknown-unknown`,
+a wasm-capable LLVM Clang, `just`, Node, npm, `dx`, `wasm-bindgen` and `worker-build`.
+The demo recipes install Tailwind, daisyUI, the Cloudflare CLI and Wrangler from
+`package-lock.json`.
+
+For a live demo, copy the example environment at the **repository root** and
+fill in your Clerk test keys. If you have an older `demo/.env`, move its Clerk
+settings to the root `.env`.
 
 ```bash
-cargo install dioxus-cli --version 0.7.9 --locked
+cp .env.dist .env
 ```
 
 | Var | When this example reads it | Notes |
 | --- | --- | --- |
 | `CLERK_PUBLISHABLE_KEY` | build time, via `env!` | Baked into both the wasm and server binaries; keep it consistent across the two halves. |
-| `CLERK_SECRET_KEY` | runtime, server only | Read by the native `serve()` block / Worker when constructing `ClerkAuthLayer`. Never reaches the wasm bundle. |
-
-Direct `dx` commands require the keys to be exported in the shell. Dagger can
-instead load them from `demo/.env`; copy [`.env.dist`](.env.dist) as a starting
-point:
-
-```bash
-cd demo
-cp .env.dist .env   # then fill in pk_test_... / sk_test_...
-```
+| `CLERK_SECRET_KEY` | runtime, server only | The native server reads the environment; the Worker reads a Cloudflare secret binding. |
 
 ## Run locally
 
 ```bash
-cd demo
-
-# 1. Keys for the direct Dioxus CLI build
-export CLERK_PUBLISHABLE_KEY=pk_test_xxx
-export CLERK_SECRET_KEY=sk_test_xxx
-
-# 2. Install the locked Tailwind/DaisyUI toolchain
-npm ci
-
-# 3. Build the stylesheet (or run `npm run watch` in a second terminal)
-npm run build
-
-# 4. Serve the native fullstack app (SSR + server functions)
-dx serve --fullstack \
-  @client --platform web --no-default-features --features fullstack-web \
-  @server --platform server --no-default-features --features server
+devenv up demo:serve
 ```
 
-`--features fullstack-web` is required: this crate's plain `web` feature is the **Cloudflare-SPA** client (it reaches the backend by fetching the Worker's `/api/*` routes), while `fullstack-web` is the **native fullstack** client (it calls Dioxus server functions directly). Serving with just `dx serve` builds the SPA client, so the server-call page can't reach the local server function and returns `405 Method Not Allowed`.
+This builds the stylesheet, then starts the asset watcher and the native fullstack
+server. Check the log for the first available port starting at 8080.
 
-`dx serve` prints a URL once it is up. Rebuild the CSS whenever you change Tailwind classes,
-or keep `npm run watch` running alongside. You can skip the local toolchain and use
-`dagger call service up` instead.
+Without devenv, install the equivalent tools and export both Clerk variables.
+Run `just demo build-assets` from the repository root, then `just demo watch-assets`
+and `just demo serve` in separate terminals. The serve recipe selects `fullstack-web`
+so the browser calls the native server functions. The `web` build calls the Worker's
+`/api/*` routes instead.
 
-## Run with Dagger
+## Build and test
 
-Dagger builds and runs everything in containers: no local Node, `dx`, or Wrangler required.
-It reads the Clerk keys from `.env`; Cloudflare credentials are explicit arguments to deploy
-commands rather than entries in this file.
+In the root devenv shell:
 
 ```bash
-cd demo
-
-dagger call service up      # native fullstack, tunnelled to a local port
-dagger call worker dev up   # Cloudflare Worker via `wrangler dev`
+just demo test   # native tests
+just demo check  # CI: native tests, fullstack client and Cloudflare build with a dummy key
+just demo build  # package the SPA and Worker using your CLERK_PUBLISHABLE_KEY
 ```
 
-## Build-only check
+## Cloudflare
+
+`just demo build` writes `.cloudflare/output/v1` under `demo/`. Configure
+`CLERK_SECRET_KEY` as a Worker secret for the same Clerk instance as the
+publishable key. For local Worker development put the test secret in
+`demo/.dev.vars`. From `demo/` in the devenv shell:
 
 ```bash
-cd demo
-export CLERK_PUBLISHABLE_KEY=pk_test_dummy
-
-# Static web client used by Cloudflare Workers.
-cargo check --no-default-features --features web --target wasm32-unknown-unknown
-
-# Native fullstack client.
-cargo check --no-default-features --features fullstack-web --target wasm32-unknown-unknown
-
-# Native server build.
-cargo check --no-default-features --features server
-
-# Cloudflare Worker build.
-cargo check --no-default-features --features worker --target wasm32-unknown-unknown
+just prepare-cloudflare
+npm exec -- cf dev
 ```
 
-## Notes
-
-- Native fullstack uses Dioxus fullstack + Axum for SSR and server functions.
-- Cloudflare Workers use static assets plus explicit Worker API routes. Worker SSR/fullstack is intentionally not part of this demo because standard Dioxus fullstack currently pulls in Tokio networking paths that do not compile for Workers.
-- Keep `CLERK_PUBLISHABLE_KEY` consistent between wasm and server builds.
-- `dioxus-code` (the snippet highlighter) is compiled only for the `web`/`server` builds; the Worker build renders no pages, so it stays lean.
+[Deploy](../.github/workflows/deploy.yaml) uses Cloudflare STS with GitHub OIDC
+and the repository's `ci.deploy` scope. Set `CLERK_PUBLISHABLE_KEY` in GitHub
+Actions secrets. Pushes to `main` deploy production; same-repository pull requests
+from people get a named preview and a comment with the preview URL. The workflow
+builds with the publishable key only.

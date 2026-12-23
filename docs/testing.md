@@ -31,10 +31,10 @@ Add the crate under dev-dependencies with the `testing` feature. Keep it out of
 
 ```toml
 [dependencies]
-dioxus-clerk = { version = "0.4", features = ["server"] }
+dioxus-clerk = { version = "0.8", features = ["server"] }
 
 [dev-dependencies]
-dioxus-clerk = { version = "0.4", features = ["server", "testing"] }
+dioxus-clerk = { version = "0.8", features = ["server", "testing"] }
 ```
 
 ### Environment variables

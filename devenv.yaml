@@ -1,20 +1,22 @@
 # yaml-language-server: $schema=https://devenv.sh/devenv.schema.json
 inputs:
+  extras:
+    url: github:sagikazarmark/devenv-extras
+    overlays:
+      - default
   nixpkgs:
     url: github:cachix/devenv-nixpkgs/rolling
+  nixpkgs-multiverse:
+    url: github:fzakaria/nixpkgs-multiverse
   rust-overlay:
     url: github:oxalica/rust-overlay
     inputs:
       nixpkgs:
         follows: nixpkgs
-  extras:
-    url: github:sagikazarmark/devenv-extras
-    overlays:
-      - default
-  dagger:
-    url: github:dagger/nix
-    overlays:
-      - default
-
 imports:
   - extras/modules
+
+# Chrome on macOS is Google Chrome.
+nixpkgs:
+  permitted_unfree_packages:
+    - google-chrome

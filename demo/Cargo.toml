@@ -1,3 +1,6 @@
+[workspace]
+members = ["worker"]
+
 [package]
 name = "demo"
 version = "0.0.0"
@@ -5,52 +8,32 @@ edition = "2024"
 rust-version = "1.92"
 publish = false
 
-[lib]
-crate-type = ["cdylib", "rlib"]
-
 [features]
 default = []
-web = ["dep:dioxus-code", "dep:gloo-net", "dioxus/launch", "dioxus/web"]
+# The SPA calls the Worker's /api routes; the fullstack client uses server functions.
+web = ["dioxus/web"]
 fullstack-web = ["dioxus/fullstack", "web"]
 server = [
-    "dep:axum",
-    "dep:dioxus-code",
-    "dep:dioxus-server",
-    "dep:tokio",
     "dioxus-clerk/server",
     "dioxus/fullstack",
     "dioxus/server",
-]
-worker = [
-    "dep:axum",
-    "dep:serde_json",
-    "dep:tower-service",
-    "dep:worker",
-    "dep:worker-macros",
-    "dioxus-clerk/worker",
 ]
 
 [dependencies]
 dioxus-clerk = { path = ".." }
 
-axum = { version = "0.8", default-features = false, features = ["json"], optional = true }
 dioxus = { version = "0.7.10", default-features = false, features = [
     "asset",
     "document",
     "hooks",
     "html",
+    "launch",
     "macro",
     "router",
     "signals",
 ] }
-dioxus-code = { version = "0.1.2", optional = true }
-dioxus-server = { version = "0.7.10", optional = true }
-gloo-net = { version = "0.6", optional = true }
-serde_json = { version = "1", optional = true }
-tokio = { version = "1", features = ["macros", "rt-multi-thread"], optional = true }
-tower-service = { version = "0.3", optional = true }
-worker = { version = "0.8", features = ["http", "axum"], optional = true }
-worker-macros = { version = "0.8", features = ["http"], optional = true }
+dioxus-code = "0.1.2"
+gloo-net = "0.6"
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 # dx and worker-build install the wasm-bindgen CLI at the version in this
@@ -58,6 +41,7 @@ worker-macros = { version = "0.8", features = ["http"], optional = true }
 # the two must agree: keep this pin equal to `wasm-bindgen` in ../Cargo.lock.
 wasm-bindgen = "=0.2.129"
 
+# Shared with the Worker crate.
 [profile.release]
 opt-level = "z"
 debug = false
@@ -67,5 +51,3 @@ panic = "abort"
 # wasm-bindgen needs the target_features section when generating Worker catch wrappers.
 strip = false
 incremental = false
-
-[workspace]

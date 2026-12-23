@@ -6,7 +6,7 @@ use dioxus_clerk::*;
 use crate::components::{DemoFooter, DemoHeader, Sidebar, SidebarNavLink, SidebarNavSection};
 use crate::pages::*;
 
-const STYLE: Asset = asset!("assets/style.css");
+const STYLE: Asset = asset!("/assets/style.css");
 
 /// Every page hangs off the one `ClerkLayout`, so there is a single
 /// `ClerkProvider` for the whole app. The two `:..segments` routes let Clerk's
@@ -57,6 +57,7 @@ pub enum Route {
 #[component]
 pub fn App() -> Element {
     rsx! {
+        document::Title { "dioxus-clerk demo" }
         document::Stylesheet { href: STYLE }
         Router::<Route> {}
     }

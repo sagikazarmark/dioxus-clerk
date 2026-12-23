@@ -1,0 +1,73 @@
+name: Deploy Cloudflare Worker preview
+description: Deploy a named preview with the project's installed cf CLI and report its URLs.
+
+inputs:
+  working-directory:
+    description: Project directory containing node_modules and the Cloudflare configuration.
+    default: .
+  shell:
+    description: Shell for running cf with the project's build toolchain.
+    default: bash
+  prebuilt:
+    description: Deploy existing Preview Build Output without rebuilding.
+    default: "false"
+  preview-name:
+    description: Preview name. Defaults to pr-<number> on pull requests, otherwise cf chooses.
+  comment:
+    description: Create or update a pull request comment with the preview links.
+    default: "false"
+  github-token:
+    description: GitHub token with pull-requests write permission for comments.
+    default: ${{ github.token }}
+  summary:
+    description: Write the preview to the GitHub job summary.
+    default: "true"
+
+outputs:
+  url:
+    description: Stable preview URL, falling back to the unique deployment URL if available.
+    value: ${{ steps.deploy.outputs.url }}
+  deployment-url:
+    description: Unique URL for this deployment, if available.
+    value: ${{ steps.deploy.outputs.deployment-url }}
+  preview-id:
+    description: Cloudflare preview ID.
+    value: ${{ steps.deploy.outputs.preview-id }}
+  deployment-id:
+    description: Cloudflare preview deployment ID.
+    value: ${{ steps.deploy.outputs.deployment-id }}
+  preview-urls:
+    description: JSON array of stable preview URLs.
+    value: ${{ steps.deploy.outputs.preview-urls }}
+  deployment-urls:
+    description: JSON array of unique deployment URLs.
+    value: ${{ steps.deploy.outputs.deployment-urls }}
+  summary:
+    description: Preview summary in Markdown.
+    value: ${{ steps.deploy.outputs.summary }}
+
+runs:
+  using: composite
+  steps:
+    - name: Deploy preview
+      id: deploy
+      shell: ${{ inputs.shell }}
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        PREBUILT: ${{ inputs.prebuilt }}
+        PREVIEW_NAME: ${{ inputs.preview-name }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        WRITE_SUMMARY: ${{ inputs.summary }}
+      run: bash "$GITHUB_ACTION_PATH/deploy.sh"
+
+    - name: Update preview comment
+      if: inputs.comment == 'true' && github.event.pull_request.number
+      continue-on-error: true
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        PREVIEW_ID: ${{ steps.deploy.outputs.preview-id }}
+        SUMMARY: ${{ steps.deploy.outputs.summary }}
+      run: bash "$GITHUB_ACTION_PATH/comment.sh"

@@ -1,6 +1,6 @@
 # dioxus-clerk
 
-[![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/sagikazarmark/dioxus-clerk/dagger.yaml?style=flat-square)](https://github.com/sagikazarmark/dioxus-clerk/actions/workflows/dagger.yaml)
+[![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/sagikazarmark/dioxus-clerk/ci.yaml?style=flat-square)](https://github.com/sagikazarmark/dioxus-clerk/actions/workflows/ci.yaml)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/sagikazarmark/dioxus-clerk/badge?style=flat-square)](https://securityscorecards.dev/viewer/?uri=github.com/sagikazarmark/dioxus-clerk)
 [![crates.io](https://img.shields.io/crates/v/dioxus-clerk?style=flat-square)](https://crates.io/crates/dioxus-clerk)
 [![docs.rs](https://img.shields.io/docsrs/dioxus-clerk?style=flat-square)](https://docs.rs/dioxus-clerk)
@@ -32,14 +32,14 @@ Most apps depend on `dioxus-clerk` directly:
 
 ```toml
 [dependencies]
-dioxus-clerk = "0.4"
+dioxus-clerk = "0.8"
 ```
 
 Fullstack apps enable the `server` feature on the native server build:
 
 ```toml
 [dependencies]
-dioxus-clerk = "0.4"
+dioxus-clerk = "0.8"
 
 [features]
 default = []
@@ -106,30 +106,18 @@ For server-side `ClerkAuthLayer` setup, the **secret key** has to be runtime env
 
 ### Run the demo
 
-The demo uses `env!`, so the build fails at compile time with a clear rustc
-error if `CLERK_PUBLISHABLE_KEY` isn't set:
+From the repository root, copy the example environment and fill in your Clerk
+test keys. [devenv](https://devenv.sh/) builds and watches the stylesheet and
+starts the fullstack app:
 
 ```bash
-export CLERK_PUBLISHABLE_KEY=pk_test_xxx
-export CLERK_SECRET_KEY=sk_test_xxx
-cd demo
-npm ci
-npm run build
-dx serve --fullstack \
-  @client --platform web --no-default-features --features fullstack-web \
-  @server --platform server --no-default-features --features server
+cp .env.dist .env  # set CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY
+devenv up demo:serve
 ```
 
 Because `env!` resolves at build time, the same value must be present when the wasm and server halves of a fullstack app are compiled. The fullstack command passes the exported value to both builds. If clerk-js init fails at runtime (bad key, dashboard origin not whitelisted, network), `use_clerk_error()` exposes the failure so apps can render an error UI instead of staying stuck on `Loading`.
 
-To run the whole demo in containers without a local Node/`dx` toolchain, use Dagger instead (it reads the keys from a `.env` file):
-
-```bash
-cd demo
-dagger call service up
-```
-
-See [`demo/README.md`](demo/README.md) for full run instructions, the Cloudflare Worker mode, and the matching Dagger commands. The demo combines the minimal SPA, router, and fullstack server-function flows into one app.
+See [`demo/README.md`](demo/README.md) for the Cloudflare Worker build and instructions for running without devenv.
 
 ## Quickstart (web-only SPA)
 
@@ -516,7 +504,7 @@ verification path with no Clerk instance, no network, and no secrets in CI.
 
 ```toml
 [dev-dependencies]
-dioxus-clerk = { version = "0.4", features = ["server", "testing"] }
+dioxus-clerk = { version = "0.8", features = ["server", "testing"] }
 ```
 
 Most tests are not *about* Clerk — you need a signed-in user so you can test
@@ -570,36 +558,18 @@ Contributors (and their agents) should start with [AGENTS.md](AGENTS.md) and
 
 ## Development
 
-The crate targets both native (`server`) and wasm (`web`) builds, so the checks
-span two targets. The pure Rust/Dioxus workflow needs the toolchain pinned in
-[`rust-toolchain.toml`](rust-toolchain.toml) with the `wasm32-unknown-unknown`
-target and `wasm-pack`:
+Run the same [checks as CI](.github/workflows/ci.yaml) in the pinned devenv
+shell. Tests and build checks work without Clerk or Cloudflare credentials.
 
 ```bash
-# Format and lint
-cargo fmt
-cargo clippy --all-targets
-
-# Build both halves: native/server and web (wasm)
-cargo build --features server
-cargo build --target wasm32-unknown-unknown
-
-# Build the docs
-cargo doc --no-deps
-
-# Run the native + integration tests, including server-gated coverage
-cargo test --all-features
-
-# Run the wasm-bindgen browser tests
-wasm-pack test --headless --chrome
+devenv shell
+just ci
 ```
 
-Dagger runs the same build, clippy, doc, test, and wasm-pack checks in pinned
-containers with a single command; this is exactly what CI runs:
-
-```bash
-dagger check
-```
+Run `just` or `just demo` to list individual recipes. `just test` exercises the
+native library with all features, `just browser` builds the wasm client and runs
+its tests in headless Chrome, and `just demo check` covers the demo's native,
+fullstack web, SPA and Worker builds.
 
 ## License
 
