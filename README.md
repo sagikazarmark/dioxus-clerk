@@ -14,19 +14,6 @@
 - **Fullstack (Axum):** `ClerkAuthLayer` non-rejecting tower middleware + `current_auth()` context reader for `#[server]` functions, with SSR initial auth state so the client hydrates without a flash of unauthenticated content.
 - **Step-up & session tasks:** `use_reverification()` guards sensitive actions behind Clerk reverification; `TaskSetupMFA` mounts clerk-js's MFA-setup task.
 
-## API philosophy
-
-`dioxus-clerk` is a Dioxus-native Clerk integration with React-inspired names
-where they map cleanly. APIs such as `ClerkProvider`, `SignIn`, `UserButton`,
-`SignedIn`, `use_auth`, and `use_user` should feel familiar to Clerk React
-users, but this crate is not a React compatibility layer.
-
-The primary API follows Dioxus and Rust conventions: typed options, signals,
-server functions, Axum middleware, and SSR initial auth state. When React
-semantics do not fit Dioxus well, this crate chooses the Dioxus-native design
-and documents the difference. See [Migrating from Clerk
-React](docs/react-migration.md) for the full mapping.
-
 ## Getting started
 
 Most apps depend on `dioxus-clerk` directly:
@@ -208,26 +195,8 @@ should not flash signed-out or loading UI while browser details catch up.
 
 ## Migrating from Clerk React
 
-The public API intentionally follows Clerk React names where Dioxus can support
-the same concept directly. Prop names become Rust snake_case, finite options
-become Rust enums, and the unstyled buttons render a native `<button>` (don't
-nest your own).
-
-| Clerk React | dioxus-clerk |
-| --- | --- |
-| `<ClerkProvider publishableKey=...>` | `ClerkProvider { publishable_key: ... }` |
-| `<SignIn />`, `<SignUp />`, `<Waitlist />` | `SignIn {}`, `SignUp {}`, `Waitlist {}`; mounted widgets support `fallback`, host `class`, and host `id` |
-| `<UserButton />`, `<UserProfile />`, `<UserAvatar />` | Same names; `UserAvatar` is a lightweight `<img>` from `use_user()` |
-| `<SignInButton />`, `<SignUpButton />`, `<SignOutButton />` | Same names; render a native `<button>`, `type="button"` by default |
-| `<SignedIn />`, `<SignedOut />`, `<Protect />` | Same names; `Protect` supports `role` / `permission` |
-| `<RedirectToSignIn />`, `<RedirectToSignUp />` | Same names |
-| `<ClerkLoading />`, `<ClerkLoaded />`, `<ClerkFailed />` | Same names |
-| `useAuth()`, `useUser()`, `useSession()`, `useClerk()` | `use_auth()`, `use_user()`, `use_session()`, `use_clerk()` |
-| `useReverification()` | `use_reverification()` |
-
-**See [docs/react-migration.md](docs/react-migration.md)** for the full parity
-matrix, the list of missing React APIs and their workarounds, intentional
-behavioural differences, and a side-by-side migration cookbook.
+See [Migrating from Clerk React](docs/react-migration.md) to translate `Show`,
+widgets, hooks and custom buttons into Dioxus components and signals.
 
 ## Recipes
 

@@ -116,7 +116,3 @@ cargo package                 # also runs a verification build
 
 `docs/` must stay in whatever list is used: `src/lib.rs`'s `guides` module
 `include_str!`s it, so docs.rs fails to build the crate without it.
-
-## Known gaps
-
-- `README.md` links to `docs/react-migration.md`, which has never existed.

@@ -169,6 +169,9 @@ mod startup;
 /// are reachable without leaving the API documentation.
 #[cfg(doc)]
 pub mod guides {
+    #[doc = include_str!("../docs/react-migration.md")]
+    pub mod react_migration {}
+
     /// Setting up an application's test suite against Clerk — offline token
     /// minting, SSR tests, and Playwright configuration.
     #[doc = include_str!("../docs/testing.md")]
