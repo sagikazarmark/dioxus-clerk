@@ -66,7 +66,7 @@ Explicit props override the same keys in `options`.
 | `useUser()`, `useSession()` | `use_user()`, `use_session()`; `user()` and `session()` return optional browser details. |
 | `useClerk()` | `use_clerk()` returns `ClerkActions`, not the JavaScript singleton. Await `try_*` methods for local error handling. |
 | `useReverification(fetcher)` | `use_reverification().guard(action).await` with an action returning `Result<T, ClerkError>`. |
-| `TaskSetupMFA` | `TaskSetupMFA {}` inside a pending-aware gate. |
+| `TaskSetupMFA` | `TaskSetupMFA { redirect_url_complete: "/" }` inside a pending-aware gate. |
 
 ## Adapt behavior that differs
 

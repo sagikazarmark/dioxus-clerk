@@ -48,9 +48,11 @@ rsx! {
 }
 ```
 
-`router_push` and `router_replace` pass SPA navigation callbacks to the
-page's single `Clerk.load()` call. Remounting the provider cannot change
-those callbacks. See the [demo layout and route definitions](https://github.com/sagikazarmark/dioxus-clerk/blob/main/demo/src/app.rs).
+Pass `router_push` and `router_replace` on the provider that first loads
+clerk-js. The page's single `Clerk.load()` call installs a JavaScript wrapper
+for each callback you supply. A replacement provider can change the callbacks
+those wrappers invoke, but it cannot add a wrapper omitted at first load.
+See the [demo layout and route definitions](https://github.com/sagikazarmark/dioxus-clerk/blob/main/demo/src/app.rs).
 
 For `Routing::Path`, set the widget's `path` to the page URL and match Clerk's
 child paths too. An OAuth or SSO flow may return to `/sign-in/sso-callback`.

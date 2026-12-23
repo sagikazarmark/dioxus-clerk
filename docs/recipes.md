@@ -121,7 +121,9 @@ simulates the server challenge so you can exercise the prompt.
 Pending sessions count as signed out by default. Opt the relevant `SignedIn`
 and `SignedOut` gates into pending sessions to show a task instead of the
 sign-in button. Read `current_task` from `use_session()` and mount the
-multifactor authentication (MFA) setup widget for `setup-mfa`:
+multifactor authentication (MFA) setup widget for `setup-mfa`. Set
+`redirect_url_complete` to the page Clerk should open after all pending
+tasks are complete:
 
 ```rust,no_run
 use dioxus::prelude::*;
@@ -134,7 +136,9 @@ fn Onboarding() -> Element {
         SignedOut { treat_pending_as_signed_out: false, SignInButton {} }
         SignedIn { treat_pending_as_signed_out: false,
             match task.map(|task| task.key) {
-                Some(SessionTaskKey::SetupMfa) => rsx! { TaskSetupMFA {} },
+                Some(SessionTaskKey::SetupMfa) => rsx! {
+                    TaskSetupMFA { redirect_url_complete: "/" }
+                },
                 Some(key) => rsx! { p { "Pending task: {key}" } },
                 None => rsx! { UserButton {} },
             }
