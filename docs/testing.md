@@ -26,16 +26,21 @@ trusts [one family or the other](#the-two-modes-cannot-share-a-server), not both
 
 ## Setup
 
-Add the crate under dev-dependencies with the `testing` feature. Keep it out of
-`[dependencies]` — it mints tokens a correctly configured verifier accepts.
+For a native server, enable `testing` only in `[dev-dependencies]` in
+`Cargo.toml`. It mints tokens a verifier configured with the test keys accepts.
 
 ```toml
 [dependencies]
-dioxus-clerk = { version = "0.8", features = ["server"] }
+dioxus-clerk = { version = "0.9", features = ["server"] }
 
 [dev-dependencies]
-dioxus-clerk = { version = "0.8", features = ["server", "testing"] }
+dioxus-clerk = { version = "0.9", features = ["server", "testing"] }
 ```
+
+In a shared web/server package, keep forwarding `server` only on the server
+build and put the test entry under `[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]`.
+A separate token-minting harness can enable `testing` alone; `layer()` and
+`config()` also need `server`.
 
 ### Environment variables
 
@@ -172,7 +177,7 @@ than signing in through Clerk.
 Server-rendered output for a signed-in user needs no token, no layer, and no
 key — construct the initial state directly:
 
-```rust,ignore
+```rust
 use dioxus_clerk::core::ClerkAuth;
 use dioxus_clerk::ssr::{InitialAuthSnapshot, InitialState};
 
@@ -182,6 +187,9 @@ auth.org_role = Some("org:admin".into());
 
 let signed_in = InitialState::new(InitialAuthSnapshot::from(&auth), Some("pk_test_..."));
 let signed_out = InitialState::new(InitialAuthSnapshot::signed_out(), Some("pk_test_..."));
+
+assert_eq!(signed_in.auth.user_id.as_deref(), Some("user_2abc"));
+assert!(signed_out.auth.user_id.is_none());
 ```
 
 This is the cheapest way to assert that `<SignedIn>` / `<SignedOut>` /
@@ -392,6 +400,7 @@ them in Rust and hand them over:
 
 ```rust,ignore
 // examples/mint-test-tokens.rs
+use dioxus_clerk::serde_json;
 use dioxus_clerk::testing::{TestClerk, TestIssuer};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -428,13 +437,20 @@ browser run.
 
 #### Playwright configuration
 
+Use a test-only server example (`examples/test-server.rs`) that serves your
+application with the shared test layer on port 8080. Cargo examples can use
+dev-dependencies; a normal `cargo run` binary cannot. If your application
+forwards a `server` feature, add `--features server` to the server command.
+
 ```js
 // playwright.config.js
+import { defineConfig } from "@playwright/test";
+
 export default defineConfig({
   globalSetup: "./tests/browser/global-setup.js",
   use: { baseURL: "http://127.0.0.1:8080" },
   webServer: {
-    command: "cargo run --features server",
+    command: "cargo run --example test-server",
     url: "http://127.0.0.1:8080",
     reuseExistingServer: !process.env.CI,
   },
@@ -454,6 +470,7 @@ export default function globalSetup() {
 
 ```js
 import { readFileSync } from "node:fs";
+import { test } from "@playwright/test";
 import { installClerkFake } from "./clerk-fake.js";
 
 const tokens = JSON.parse(readFileSync("target/test-tokens.json", "utf8"));
@@ -532,6 +549,7 @@ export default async function globalSetup() {
 ```
 
 ```js
+import { expect, test } from "@playwright/test";
 import { clerk, setupClerkTestingToken } from "@clerk/testing/playwright";
 
 test("a user can sign in through Clerk's form", async ({ page }) => {

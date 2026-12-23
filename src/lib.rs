@@ -42,20 +42,24 @@
 //! any descendant of [`ClerkProvider`]; [`use_clerk`] returns a lifecycle-aware
 //! action facade for imperative flows.
 //!
+//! # Guides
+//!
+//! See [`guides`] for configuration, session verification, hydration, recipes,
+//! React migration and testing.
+//!
 //! # Feature flags
 //!
 //! | Feature | Default | Enables |
 //! | --- | --- | --- |
 //! | *(none)* | ✅ | Client components, hooks, guards, Clerk widgets, and SSR consumption. |
 //! | `server` | | Axum middleware, extractors, `#[server]` context readers, and SSR initial-state helpers. Enable on the native server build only. |
-//! | `worker` | | `server` plus `Send`-wrapped middleware futures for single-threaded Cloudflare Workers. |
+//! | `worker` | | Enables `server` with Workers `fetch` on single-threaded Cloudflare Workers. Replaces the browser client on wasm32. |
 //! | `testing` | | Test helpers (`TestClerk`) that mint Clerk-shaped session tokens locally. Enable under `[dev-dependencies]` only. |
 //!
 //! [Dioxus]: https://dioxuslabs.com
 
-#![forbid(unsafe_code)]
 #![warn(missing_docs)]
-// docs.rs passes --cfg docsrs (see [package.metadata.docs.rs]) and builds on
+// docs.rs automatically passes --cfg docsrs and builds on
 // nightly, where doc_cfg renders feature-requirement badges.
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
@@ -161,16 +165,24 @@ mod script_urls;
 mod ssr_document;
 mod startup;
 
-/// Long-form guides, rendered from the Markdown sources in the repository's
-/// `docs/` directory.
-///
-/// These are `#[cfg(doc)]`-only: they exist to put the guides on docs.rs and in
-/// local `cargo doc` output, versioned with the release they describe, so they
-/// are reachable without leaving the API documentation.
 #[cfg(doc)]
+#[doc = include_str!("../docs/README.md")]
 pub mod guides {
-    /// Setting up an application's test suite against Clerk — offline token
-    /// minting, SSR tests, and Playwright configuration.
+    #[doc = include_str!("../docs/auth-lifecycle.md")]
+    pub mod auth_lifecycle {}
+
+    #[doc = include_str!("../docs/configuration.md")]
+    pub mod configuration {}
+
+    #[doc = include_str!("../docs/fullstack.md")]
+    pub mod fullstack {}
+
+    #[doc = include_str!("../docs/react-migration.md")]
+    pub mod react_migration {}
+
+    #[doc = include_str!("../docs/recipes.md")]
+    pub mod recipes {}
+
     #[doc = include_str!("../docs/testing.md")]
     pub mod testing {}
 }

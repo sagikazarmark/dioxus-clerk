@@ -16,6 +16,8 @@ fmt:
 # Run clippy.
 clippy:
     cargo clippy --workspace --all-targets --all-features --locked -- --deny warnings
+    cargo clippy --target wasm32-unknown-unknown --all-targets --locked -- --deny warnings
+    cargo clippy --target wasm32-unknown-unknown --lib --features worker --locked -- --deny warnings
 
 # Run the native test suite.
 test:
@@ -30,6 +32,7 @@ browser:
 [env("RUSTDOCFLAGS", "--deny warnings")]
 doc:
     cargo doc --features server,testing --no-deps --locked
+    cargo doc --target wasm32-unknown-unknown --features server,testing --no-deps --locked
 
 # Audit both Cargo lockfiles for vulnerable crates.
 audit:

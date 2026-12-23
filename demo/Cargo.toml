@@ -1,11 +1,20 @@
 [workspace]
+resolver = "3"
 members = ["worker"]
 
-[package]
-name = "demo"
+[workspace.package]
 version = "0.0.0"
 edition = "2024"
 rust-version = "1.93"
+
+[workspace.dependencies]
+dioxus-clerk = { path = ".." }
+
+[package]
+name = "demo"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
 publish = false
 
 [features]
@@ -20,7 +29,7 @@ server = [
 ]
 
 [dependencies]
-dioxus-clerk = { path = ".." }
+dioxus-clerk = { workspace = true }
 
 dioxus = { version = "0.7.10", default-features = false, features = [
     "asset",
@@ -51,3 +60,18 @@ panic = "abort"
 # wasm-bindgen needs the target_features section when generating Worker catch wrappers.
 strip = false
 incremental = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[workspace.lints.rustdoc]
+broken_intra_doc_links = "deny"
+
+[lints]
+workspace = true
+
+[workspace.metadata.release]
+release = false

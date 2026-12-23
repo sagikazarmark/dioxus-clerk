@@ -4,54 +4,64 @@ use dioxus::prelude::*;
 use dioxus_clerk::*;
 
 use crate::components::{DemoFooter, DemoHeader, Sidebar, SidebarNavLink, SidebarNavSection};
-use crate::pages::*;
+pub use routes::Route;
 
 const STYLE: Asset = asset!("/assets/style.css");
 
-/// Every page hangs off the one `ClerkLayout`, so there is a single
-/// `ClerkProvider` for the whole app. The two `:..segments` routes let Clerk's
-/// path-routed sign-in/sign-up widgets own their OAuth/SSO callback sub-paths.
-#[derive(Routable, Clone, PartialEq, Debug)]
-pub enum Route {
-    #[layout(ClerkLayout)]
-    #[route("/")]
-    Home {},
-    #[route("/minimal")]
-    Minimal {},
-    #[route("/buttons")]
-    Buttons {},
-    #[route("/sign-in")]
-    SignInPage {},
-    #[route("/sign-in/:..segments")]
-    SignInCallbackPage { segments: Vec<String> },
-    #[route("/sign-up")]
-    SignUpPage {},
-    #[route("/sign-up/:..segments")]
-    SignUpCallbackPage { segments: Vec<String> },
-    #[route("/profile")]
-    ProfilePage {},
-    #[route("/organizations")]
-    Organizations {},
-    #[route("/waitlist")]
-    WaitlistPage {},
-    #[route("/gating")]
-    Gating {},
-    #[route("/session-tasks")]
-    SessionTasks {},
-    #[route("/reverification")]
-    Reverification {},
-    #[route("/hooks")]
-    Hooks {},
-    #[route("/imperative")]
-    Imperative {},
-    #[route("/errors")]
-    Errors {},
-    #[route("/server")]
-    ServerDemo {},
-    #[route("/privacy")]
-    PrivacyPolicy {},
-    #[route("/terms")]
-    TermsOfService {},
+#[allow(
+    unreachable_code,
+    reason = "Dioxus 0.7's Routable derive emits an unreachable call outside the enum"
+)]
+mod routes {
+    use super::ClerkLayout;
+    use crate::pages::*;
+    use dioxus::prelude::*;
+
+    /// Every page hangs off the one `ClerkLayout`, so there is a single
+    /// `ClerkProvider` for the whole app. The two `:..segments` routes let Clerk's
+    /// path-routed sign-in/sign-up widgets own their OAuth/SSO callback sub-paths.
+    #[derive(Routable, Clone, PartialEq, Debug)]
+    pub enum Route {
+        #[layout(ClerkLayout)]
+        #[route("/")]
+        Home {},
+        #[route("/minimal")]
+        Minimal {},
+        #[route("/buttons")]
+        Buttons {},
+        #[route("/sign-in")]
+        SignInPage {},
+        #[route("/sign-in/:..segments")]
+        SignInCallbackPage { segments: Vec<String> },
+        #[route("/sign-up")]
+        SignUpPage {},
+        #[route("/sign-up/:..segments")]
+        SignUpCallbackPage { segments: Vec<String> },
+        #[route("/profile")]
+        ProfilePage {},
+        #[route("/organizations")]
+        Organizations {},
+        #[route("/waitlist")]
+        WaitlistPage {},
+        #[route("/gating")]
+        Gating {},
+        #[route("/session-tasks")]
+        SessionTasks {},
+        #[route("/reverification")]
+        Reverification {},
+        #[route("/hooks")]
+        Hooks {},
+        #[route("/imperative")]
+        Imperative {},
+        #[route("/errors")]
+        Errors {},
+        #[route("/server")]
+        ServerDemo {},
+        #[route("/privacy")]
+        PrivacyPolicy {},
+        #[route("/terms")]
+        TermsOfService {},
+    }
 }
 
 #[component]

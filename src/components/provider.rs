@@ -146,14 +146,14 @@ pub fn ClerkProvider(
     /// Optional router push callback forwarded to `Clerk.load(...)` as
     /// `routerPush` for SPA-native navigation.
     ///
-    /// Read at the page's single `Clerk.load()`: clerk-js loads once per
-    /// page, so a remounted provider cannot add or remove router callbacks;
-    /// pass them on the provider that first loads clerk-js.
+    /// Pass this on the first provider so `Clerk.load()` installs the
+    /// JavaScript wrapper. A replacement provider can change the callback
+    /// the wrapper invokes, but cannot install a missing wrapper.
     #[props(into)]
     router_push: Option<Callback<String>>,
     /// Optional router replace callback forwarded to `Clerk.load(...)` as
-    /// `routerReplace` for SPA-native navigation. Read at the page's single
-    /// `Clerk.load()`, like `router_push`.
+    /// `routerReplace` for SPA-native navigation. Like `router_push`, the
+    /// wrapper is installed at first load and uses the current provider's callback.
     #[props(into)]
     router_replace: Option<Callback<String>>,
     children: Element,
