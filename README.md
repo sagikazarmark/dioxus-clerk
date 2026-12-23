@@ -12,7 +12,7 @@ Mount Clerk’s prebuilt UI in the browser or build your own controls with
 reactive Rust hooks. In a fullstack app, render the signed-in page from a
 verified session before clerk-js finishes loading.
 
-[Live demo](https://clerk-demo.dioxus.cc/) · [Examples](demo/src/examples/) · [Documentation](docs/README.md) · [API reference](https://docs.rs/dioxus-clerk)
+[Live demo](https://clerk-demo.dioxus.cc/) · [Examples](demo/README.md#examples) · [Documentation](docs/README.md) · [API reference](https://docs.rs/dioxus-clerk)
 
 ## Features
 
@@ -87,17 +87,9 @@ Try the [minimal controls](https://clerk-demo.dioxus.cc/minimal) or the
 Each page shows the [source](demo/src/examples/) alongside the running component.
 The hosted app uses a static SPA and Worker API routes.
 
-To run the native fullstack demo with [devenv](https://devenv.sh/), start at
-the repository root. Set both Clerk test keys in `.env` before starting:
-
-```bash
-cp .env.dist .env
-# Fill in CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY in .env.
-devenv up demo:serve
-```
-
-Open `/minimal` at the address printed by the server. See the
-[demo instructions](demo/README.md) for running without devenv or with a Worker.
+Follow the [sign-in walkthrough](demo/README.md#try-it) or
+[run the gallery locally](demo/README.md#run-locally) with your own Clerk
+test keys and a native fullstack server or Cloudflare Worker.
 
 ## Documentation
 
