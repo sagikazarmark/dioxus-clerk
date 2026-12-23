@@ -983,20 +983,19 @@ fn signed_test_token_with_claims(
     kid: &str,
     typ: Option<&str>,
 ) -> String {
-    use rsa::pkcs1v15::SigningKey;
     use rsa::pkcs8::DecodePrivateKey;
-    use rsa::sha2::Sha256;
-    use rsa::signature::{SignatureEncoding, Signer};
+    use sha2::Sha256;
 
     let (priv_pem, _jwks_json) = test_keys();
-    let key = rsa::RsaPrivateKey::from_pkcs8_pem(&priv_pem).unwrap();
-    let signer = SigningKey::<Sha256>::new(key);
+    let key = rsa::PrivateKey::from_pkcs8_pem(&priv_pem).unwrap();
 
     let mut header = serde_json::json!({ "alg": "RS256", "kid": kid });
     if let Some(typ) = typ {
         header["typ"] = serde_json::json!(typ);
     }
-    assemble_jwt(&header, &claims, |input| signer.sign(input).to_vec())
+    assemble_jwt(&header, &claims, |input| {
+        key.pkcs1v15_sign::<Sha256>(input).unwrap()
+    })
 }
 
 fn signed_hs256_test_token() -> String {
