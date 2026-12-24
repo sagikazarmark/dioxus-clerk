@@ -46,7 +46,7 @@ jobs:
         uses: cf-contrib/cloudflare-sts@cc2136fe4db4051f40b44e25571e799fdcf5a056 # v0.23.2
         with:
           url: https://cloudflare-sts-api.mark-sagikazar.workers.dev
-          scopes: ${{ github.repository }}:ci.deploy
+          scopes: worker.deploy
 
       # https://github.com/cloudflare/workers-sdk/issues/17828
       - name: Install Cloudflare CLI and build dependencies
