@@ -54,7 +54,7 @@ jobs:
 
       - name: Deploy
         id: deploy
-        uses: ./.github/actions/cf-deploy
+        uses: sagikazarmark/actions/cf-deploy@72bb8d3ea7f44439c59df8377bb82670295208a7 # v0.1.0
         env: &clerk
           CLERK_PUBLISHABLE_KEY: ${{ secrets.CLERK_PUBLISHABLE_KEY }}
         with:
@@ -94,7 +94,7 @@ jobs:
 
       - name: Deploy preview
         id: preview
-        uses: ./.github/actions/cf-preview
+        uses: sagikazarmark/actions/cf-preview@72bb8d3ea7f44439c59df8377bb82670295208a7 # v0.1.0
         env: *clerk
         with:
           working-directory: demo
