@@ -1,0 +1,43 @@
+name: Update demo lockfile
+
+on:
+  workflow_run:
+    workflows: [Release]
+    branches: [main]
+    types: [completed]
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    name: Update demo dependencies
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up devenv
+        uses: sagikazarmark/setup-devenv@e37feb35a23781b60257c52d6ecdffb1dfbd3247 # v0.5.0
+
+      - name: Update demo lockfile
+        shell: devenv shell -- bash -e {0}
+        run: cargo update --workspace --manifest-path demo/Cargo.toml
+
+      - name: Commit and push demo lockfile
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- demo/Cargo.lock; then
+            exit 0
+          fi
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "chore(demo): update Cargo.lock after release" -- demo/Cargo.lock
+          git -c credential.helper='!gh auth git-credential' push origin HEAD:main
