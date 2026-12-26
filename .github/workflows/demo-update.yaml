@@ -1,4 +1,4 @@
-name: Update demo lockfile
+name: Demo / Update
 
 on:
   workflow_run:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   update:
-    name: Update demo dependencies
+    name: Update lockfile
     if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
 

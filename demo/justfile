@@ -2,6 +2,17 @@ set lazy
 set default-list
 set ignore-comments
 
+# Run the demo checks.
+ci: fmt audit check
+
+# Check formatting.
+fmt:
+    cargo fmt --all --check
+
+# Audit the demo lockfile.
+audit:
+    cargo audit
+
 [private]
 install:
     npm ci --ignore-scripts

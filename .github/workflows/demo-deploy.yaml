@@ -1,4 +1,4 @@
-name: Deploy
+name: Demo / Deploy
 
 on:
   push:
@@ -19,11 +19,11 @@ jobs:
     if: github.event_name == 'push'
 
     environment:
-      name: production
+      name: demo-production
       url: ${{ steps.deploy.outputs.url }}
 
     concurrency:
-      group: deploy-production
+      group: demo-deploy-production
       cancel-in-progress: false
 
     permissions:
@@ -71,11 +71,11 @@ jobs:
       github.event.pull_request.user.type != 'Bot'
 
     environment:
-      name: preview
+      name: demo-preview
       url: ${{ steps.preview.outputs.url }}
 
     concurrency:
-      group: deploy-preview-${{ github.event.pull_request.number }}
+      group: demo-deploy-preview-${{ github.event.pull_request.number }}
       cancel-in-progress: true
 
     permissions:

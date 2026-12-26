@@ -106,21 +106,3 @@ jobs:
 
       - name: Check dependencies
         run: just deny
-
-  demo:
-    name: Demo
-    runs-on: ubuntu-latest
-
-    steps:
-      - *checkout
-      - *setup-devenv
-
-      - name: Set up Rust cache
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: demo
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-          cmd-format: devenv shell -- {0}
-
-      - name: Test the demo and build the fullstack client, SPA and Worker
-        run: just demo check
