@@ -1,0 +1,32 @@
+# Demo dependencies only; the library policy lives in ../deny.toml.
+[graph]
+all-features = true
+
+[licenses]
+allow = [
+  "Apache-2.0",
+  "MIT",
+
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Unicode-3.0",
+  "Zlib",
+]
+exceptions = [
+  { crate = "base16", allow = ["CC0-1.0"] },
+  { crate = "webpki-roots", allow = ["CDLA-Permissive-2.0"] },
+  { crate = "xxhash-rust", allow = ["BSL-1.0"] },
+  # The Mozilla root certificate bundle, pulled in through reqwest's rustls
+  # platform verifier. CDLA-Permissive-2.0 is a permissive licence for data,
+  # not code, so it is scoped to this crate rather than allowed globally.
+  { crate = "webpki-root-certs", allow = ["CDLA-Permissive-2.0"] },
+]
+
+[bans]
+multiple-versions = "warn"
+wildcards = "warn"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
