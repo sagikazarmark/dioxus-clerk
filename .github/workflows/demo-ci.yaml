@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: demo-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -16,6 +21,7 @@ jobs:
   checks:
     name: Checks
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - &checkout
@@ -34,20 +40,50 @@ jobs:
       - name: Audit dependencies
         run: just demo audit
 
-  check:
-    name: Test and build
+      - name: Check dependencies
+        run: just demo deny
+
+  clippy:
+    name: Clippy
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     steps:
       - *checkout
       - *setup-devenv
-
-      - name: Set up Rust cache
+      - &rust-cache
+        name: Set up Rust cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: demo
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cmd-format: devenv shell -- {0}
 
-      - name: Test the demo and build the fullstack client, SPA and Worker
-        run: just demo check
+      - name: Lint demo
+        run: just demo clippy
+
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - *checkout
+      - *setup-devenv
+      - *rust-cache
+
+      - name: Run tests
+        run: just demo test
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - *checkout
+      - *setup-devenv
+      - *rust-cache
+
+      - name: Build demo
+        run: just demo build-check

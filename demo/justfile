@@ -3,7 +3,7 @@ set default-list
 set ignore-comments
 
 # Run the demo checks.
-ci: fmt audit check
+ci: fmt audit deny clippy check
 
 # Check formatting.
 fmt:
@@ -12,6 +12,18 @@ fmt:
 # Audit the demo lockfile.
 audit:
     cargo audit
+
+# Check the demo dependency policy.
+deny:
+    cargo deny --workspace --all-features --locked check
+
+# Lint both clients and backends.
+[env("CLERK_PUBLISHABLE_KEY", "pk_test_dummy")]
+clippy: build-assets
+    cargo clippy --no-default-features --features web --target wasm32-unknown-unknown --locked -- --deny warnings
+    cargo clippy --no-default-features --features fullstack-web --target wasm32-unknown-unknown --locked -- --deny warnings
+    cargo clippy --no-default-features --features server --locked -- --deny warnings
+    cargo clippy -p demo-worker --target wasm32-unknown-unknown --locked -- --deny warnings
 
 [private]
 install:
@@ -64,6 +76,10 @@ test: build-assets
 
 # Exercise all demo builds without Clerk or Cloudflare credentials.
 [env("CLERK_PUBLISHABLE_KEY", "pk_test_dummy")]
-check: test prepare-cloudflare
+check: test build-check
+
+# Exercise both deployment targets with a dummy publishable key.
+[env("CLERK_PUBLISHABLE_KEY", "pk_test_dummy")]
+build-check: build-assets prepare-cloudflare
     cargo build --locked --target wasm32-unknown-unknown --features fullstack-web
     npm exec -- cf build
