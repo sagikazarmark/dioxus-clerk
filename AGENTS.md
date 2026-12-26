@@ -94,9 +94,11 @@ that points at the guides rather than a second copy of them.
 
 ## Publishing
 
-The Release workflow takes a version or bump, verifies the package, commits
-both lockfiles with the version change, publishes through crates.io trusted
-publishing (the `crates` environment) and creates the GitHub release.
+The Release workflow takes a version or bump, commits the version and root
+lockfile, verifies the package, and pushes the commit and tag together.
+It publishes through crates.io trusted publishing (the `crates` environment)
+and creates the GitHub release. After a successful release, the Update demo
+lockfile workflow refreshes `demo/Cargo.lock` in a separate commit.
 Check what a release would carry with:
 
 ```bash
