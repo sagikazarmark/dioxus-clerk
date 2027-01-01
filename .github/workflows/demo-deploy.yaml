@@ -1,111 +1,82 @@
 name: Demo / Deploy
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-
-permissions:
-  contents: read
+  workflow_call:
+    inputs:
+      target:
+        description: Cloudflare deployment target (preview or production)
+        type: string
+        required: true
 
 defaults:
   run:
-    shell: devenv shell -- bash -e {0}
+    shell: devenv shell -- bash -eo pipefail {0}
 
+# Only the preview caller grants pull-requests: write.
 jobs:
-  production:
-    name: Production
+  deploy:
+    name: Cloudflare
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    if: github.event_name == 'push'
+    if: >-
+      (inputs.target == 'production' && github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (inputs.target == 'preview' && github.event_name == 'pull_request' &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       github.event.pull_request.user.type != 'Bot' &&
+       !endsWith(github.actor, '[bot]'))
 
     environment:
-      name: demo-production
-      url: ${{ steps.deploy.outputs.url }}
+      name: demo-${{ inputs.target }}
+      url: ${{ steps.preview.outputs.url || steps.production.outputs.url }}
 
     concurrency:
-      group: demo-deploy-production
-      cancel-in-progress: false
-
-    permissions:
-      contents: read
-      id-token: write
+      group: ${{ inputs.target == 'preview' && format('demo-deploy-preview-{0}', github.event.pull_request.number) || 'demo-deploy-production' }}
+      cancel-in-progress: ${{ inputs.target == 'preview' }}
 
     steps:
-      - &checkout
-        name: Checkout repository
+      - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - &setup-devenv
-        name: Set up devenv
+      - name: Set up devenv
         uses: sagikazarmark/setup-devenv@e37feb35a23781b60257c52d6ecdffb1dfbd3247 # v0.5.0
 
-      - &rust-cache
-        name: Set up Rust cache
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Download deployment files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          workspaces: demo
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-          cmd-format: devenv shell -- {0}
+          name: demo
+          path: demo/dist
 
-      - &prepare-cloudflare
-        name: Prepare Cloudflare deployment
-        run: just demo prepare-cloudflare
+      - name: Install locked deployment tools
+        run: npm ci --prefix demo --ignore-scripts
 
-      - &auth-cf
-        name: Authenticate to Cloudflare
+      - name: Reject stale production reruns
+        if: inputs.target == 'production'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+
+      - name: Authenticate to Cloudflare
         uses: cf-contrib/cloudflare-sts@cc2136fe4db4051f40b44e25571e799fdcf5a056 # v0.23.2
         with:
           url: https://cloudflare-sts-api.mark-sagikazar.workers.dev
           scopes: worker.deploy
 
-      - name: Deploy
-        id: deploy
-        uses: sagikazarmark/actions/cf-deploy@6d191e1739d38281bacf368eb8ebae1664681b22 # v0.2.0
-        env: &clerk
-          CLERK_PUBLISHABLE_KEY: ${{ secrets.CLERK_PUBLISHABLE_KEY }}
-        with:
-          working-directory: demo
-          shell: devenv shell -- bash -e {0}
-          message: ${{ github.sha }}
-
-  preview:
-    name: Preview
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    if: >-
-      github.event_name == 'pull_request' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.user.type != 'Bot' &&
-      !endsWith(github.actor, '[bot]')
-
-    environment:
-      name: demo-preview
-      url: ${{ steps.preview.outputs.url }}
-
-    concurrency:
-      group: demo-deploy-preview-${{ github.event.pull_request.number }}
-      cancel-in-progress: true
-
-    permissions:
-      contents: read
-      pull-requests: write
-      id-token: write
-
-    steps:
-      - *checkout
-      - *setup-devenv
-      - *rust-cache
-      - *prepare-cloudflare
-      - *auth-cf
-
       - name: Deploy preview
+        if: inputs.target == 'preview'
         id: preview
         uses: sagikazarmark/actions/cf-preview@6d191e1739d38281bacf368eb8ebae1664681b22 # v0.2.0
-        env: *clerk
         with:
           working-directory: demo
-          shell: devenv shell -- bash -e {0}
+          shell: devenv shell -- bash -eo pipefail {0}
           comment: true
+
+      - name: Deploy to production
+        if: inputs.target == 'production'
+        id: production
+        uses: sagikazarmark/actions/cf-deploy@6d191e1739d38281bacf368eb8ebae1664681b22 # v0.2.0
+        with:
+          working-directory: demo
+          shell: devenv shell -- bash -eo pipefail {0}
+          message: ${{ github.sha }}

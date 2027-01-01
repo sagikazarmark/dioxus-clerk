@@ -9,7 +9,7 @@ mod demo
 ci: ci-lib demo::ci
 
 # Check the library.
-ci-lib: fmt clippy test browser doc audit deny
+ci-lib: check-workflows fmt clippy test browser doc audit deny
 
 # Check formatting.
 fmt:
@@ -43,3 +43,7 @@ audit:
 # Check dependency advisories, bans, licenses and sources.
 deny:
     cargo deny --workspace --all-features --locked check
+
+# Validate GitHub Actions workflows.
+check-workflows:
+    actionlint .github/workflows/*.yaml

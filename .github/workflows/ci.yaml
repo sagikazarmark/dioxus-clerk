@@ -10,12 +10,20 @@ permissions:
 
 defaults:
   run:
-    shell: devenv shell -- bash -e {0}
+    shell: devenv shell -- bash -eo pipefail {0}
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   fmt:
     name: Format
     runs-on: ubuntu-latest
+
+    environment:
+      name: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CACHIX_CI_CACHE && 'cachix-ci' || '' }}
+      deployment: false
 
     steps:
       - &checkout
@@ -27,9 +35,16 @@ jobs:
       - &setup-devenv
         name: Set up devenv
         uses: sagikazarmark/setup-devenv@e37feb35a23781b60257c52d6ecdffb1dfbd3247 # v0.5.0
+        with:
+          cachix-cache: ${{ vars.CACHIX_CI_CACHE }}
+          cachix-auth-token: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CACHIX_CI_CACHE && secrets.CACHIX_AUTH_TOKEN || '' }}
+          cachix-skip-push: ${{ github.event_name != 'push' || github.ref != 'refs/heads/main' || !vars.CACHIX_CI_CACHE || !secrets.CACHIX_AUTH_TOKEN }}
 
       - name: Check formatting
         run: just fmt
+
+      - name: Lint workflows
+        run: just check-workflows
 
   clippy:
     name: Clippy
@@ -61,9 +76,10 @@ jobs:
       - name: Run tests
         run: just test
 
-  browser:
-    name: Browser
+  e2e:
+    name: E2E (Chrome)
     runs-on: ubuntu-latest
+    timeout-minutes: 90
 
     steps:
       - *checkout

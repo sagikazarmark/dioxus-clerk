@@ -26,7 +26,7 @@ jobs:
         uses: sagikazarmark/setup-devenv@e37feb35a23781b60257c52d6ecdffb1dfbd3247 # v0.5.0
 
       - name: Update demo lockfile
-        shell: devenv shell -- bash -e {0}
+        shell: devenv shell -- bash -eo pipefail {0}
         run: cargo update --workspace --manifest-path demo/Cargo.toml
 
       - name: Commit and push demo lockfile

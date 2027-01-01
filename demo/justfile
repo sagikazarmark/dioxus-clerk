@@ -51,23 +51,15 @@ serve *args: require-key
         @client --platform web --no-default-features --features fullstack-web \
         @server --platform server --no-default-features --features server
 
-# Install the Cloudflare CLI and prepare for its custom build.
-prepare-cloudflare: install
-    # Wrangler checks the assets directory before invoking its custom build.
-    mkdir -p dist/public
-
-# Package the Worker and SPA in .cloudflare/output/v1.
-build: prepare-cloudflare
-    npm exec -- cf build
-
-# Wrangler calls this from cf build and cf previews deploy.
-bundle: require-key clean css
-    dx bundle --release --platform web --fullstack false --debug-symbols false --out-dir dist
-    worker-build --release --out-dir ../dist/worker worker
-
-[private]
-clean:
-    rm -rf dist
+# Stage the Nix-built site and any Worker modules for tests and deployment.
+[working-directory("..")]
+build: require-key
+    #!/usr/bin/env bash
+    set -euo pipefail
+    out=$(devenv build --no-tui -O env.CLERK_PUBLISHABLE_KEY:string "$CLERK_PUBLISHABLE_KEY" outputs.demo | jq -er '."outputs.demo"')
+    rm -rf demo/dist
+    cp -R "$out" demo/dist
+    chmod -R u+w demo/dist
 
 # Run the demo's native tests without contacting Clerk.
 [env("CLERK_PUBLISHABLE_KEY", "pk_test_dummy")]
@@ -75,11 +67,10 @@ test: build-assets
     cargo test --locked --features server
 
 # Exercise all demo builds without Clerk or Cloudflare credentials.
-[env("CLERK_PUBLISHABLE_KEY", "pk_test_dummy")]
 check: test build-check
 
 # Exercise both deployment targets with a dummy publishable key.
 [env("CLERK_PUBLISHABLE_KEY", "pk_test_dummy")]
-build-check: build-assets prepare-cloudflare
+build-check: build-assets
+    {{ just_executable() }} build
     cargo build --locked --target wasm32-unknown-unknown --features fullstack-web
-    npm exec -- cf build
