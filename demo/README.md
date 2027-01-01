@@ -70,7 +70,8 @@ in `demo/.dev.vars`. Enter `devenv shell` at the repository root and run:
 
 ```bash
 cd demo
-just prepare-cloudflare
+npm ci --ignore-scripts
+just build
 npm exec -- cf dev
 ```
 

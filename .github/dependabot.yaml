@@ -2,7 +2,7 @@ version: 2
 
 updates:
   - package-ecosystem: cargo
-    directory: /
+    directories: ["/", "/demo"]
     schedule:
       interval: daily
     groups:
@@ -15,6 +15,7 @@ updates:
     schedule: {interval: daily}
     cooldown: {default-days: 7}
     groups:
+      cloudflare: {patterns: ["cf", "wrangler"]}
       npm: {patterns: ["*"]}
 
   - package-ecosystem: github-actions
