@@ -43,7 +43,7 @@ dioxus = { version = "0.7.10", default-features = false, features = [
     "signals",
 ] }
 dioxus-code = "0.1.2"
-gloo-net = "0.6"
+gloo-net = "0.8"
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 # dx and worker-build install the wasm-bindgen CLI at the version in this
