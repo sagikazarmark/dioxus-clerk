@@ -11,6 +11,7 @@ let
         ../build.rs
         ./Cargo.lock
         ./Cargo.toml
+        ./Dioxus.toml
         ./README.md
         ./build.rs
         ./package-lock.json
