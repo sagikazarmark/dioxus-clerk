@@ -90,7 +90,7 @@ jobs:
         run: just browser
 
   doc:
-    name: Doc
+    name: Docs
     runs-on: ubuntu-latest
 
     steps:
@@ -98,7 +98,7 @@ jobs:
       - *setup-devenv
       - *rust-cache
 
-      - name: Doc
+      - name: Build documentation
         run: just doc
 
   audit:

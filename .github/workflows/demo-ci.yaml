@@ -57,7 +57,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cmd-format: devenv shell -- {0}
 
-      - name: Lint demo
+      - name: Run Clippy
         run: just demo clippy
 
   test:
