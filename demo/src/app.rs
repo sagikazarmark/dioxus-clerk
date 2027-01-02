@@ -67,7 +67,6 @@ mod routes {
 #[component]
 pub fn App() -> Element {
     rsx! {
-        document::Title { "dioxus-clerk demo" }
         document::Stylesheet { href: STYLE }
         Router::<Route> {}
     }

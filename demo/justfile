@@ -60,6 +60,7 @@ build: require-key
     rm -rf demo/dist
     cp -R "$out" demo/dist
     chmod -R u+w demo/dist
+    grep -Fq '<title>dioxus-clerk demo</title>' demo/dist/public/index.html
 
 # Run the demo's native tests without contacting Clerk.
 [env("CLERK_PUBLISHABLE_KEY", "pk_test_dummy")]
